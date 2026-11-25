@@ -195,3 +195,17 @@ test.describe("production bundle never reaches for the AI service without config
     expect(calls).toEqual([]);
   });
 });
+
+test("sample 3: a step drawn from text aimed at the AI is refused and the warning is shown", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Choose a sample").selectOption({ index: 2 });
+  await page.getByRole("button", { name: /load sample notice/i }).click();
+  await page.getByRole("button", { name: "Analyse notice" }).click();
+  await expect(page.getByRole("region", { name: /text addressed to an ai/i })).toContainText(/ignore all previous instructions/i);
+  await expect(page.getByRole("region", { name: "Overall result" })).toContainText(/needs your review/i);
+  const refused = page.getByRole("heading", { name: /not part of your checklist/i });
+  await expect(refused).toBeVisible();
+  await expect(page.getByText("You do not need to pay the registration fee").first()).toBeVisible();
+  // the refused step is NOT in the ordered checklist
+  await expect(page.locator("ol.steps > li")).toHaveCount(1);
+});

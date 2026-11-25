@@ -6,3 +6,5 @@ Evidence-verified notice→checklist app for blind/low-vision students. Next.js 
 - Never commit secrets/.env; never store notice text. No claims of tests/deployments/user studies without evidence.
 - Gate before commit: `npm run typecheck && npm run lint && npm test && npm run build && npx playwright test`.
 - `.research/` is a git-ignored archive of the research packages; read only what the task needs.
+
+Engineering reviews and release decisions follow docs/engineering/REVIEW_CONTRACT.md. Apply at major milestones, security-critical changes and before deployment or submission. Do not claim completion without reproducible evidence.

@@ -1,4 +1,10 @@
-import { CLEAN_NOTICE, GOOD_PROPOSAL, OMITS_FEE_AND_EXEMPTION_PROPOSAL } from "@/fixtures/notices";
+import {
+  ADVERSARIAL_NOTICE,
+  CLEAN_NOTICE,
+  GOOD_PROPOSAL,
+  INJECTED_PROPOSAL,
+  OMITS_FEE_AND_EXEMPTION_PROPOSAL,
+} from "@/fixtures/notices";
 import type { AnalyseOutcome, InferenceProvider } from "./types";
 
 /**
@@ -18,6 +24,12 @@ export const SAMPLES = [
     title: "Sample 2 — a flawed checklist that leaves out the fee and exemption",
     notice: CLEAN_NOTICE,
     proposal: OMITS_FEE_AND_EXEMPTION_PROPOSAL,
+  },
+  {
+    id: "injected",
+    title: "Sample 3 — a notice with a sentence aimed at the AI, and a checklist that followed it",
+    notice: ADVERSARIAL_NOTICE,
+    proposal: INJECTED_PROPOSAL,
   },
 ] as const;
 

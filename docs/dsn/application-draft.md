@@ -24,12 +24,12 @@ Notice text → AI proposes tasks → **independent deterministic checks** → a
 - Every step is tied to a verbatim quote located in the notice.
 - Dates, amounts, links and e-mails in a step must appear in the notice and in the cited quote; invented values are rejected.
 - The checker flags: possibly-omitted fees/exemptions/deadlines, contradictions inside the notice (both values are shown, never silently resolved), missing deadlines (turned into a follow-up question instead of a guessed date), text in the notice that tries to instruct the AI.
-- It states honestly what was checked (text support) and what was not (whether the notice itself is right).
+- It separates three trust tiers: source located, machine-checked consistency of values, and the user's own confirmation. It never claims a step is verified, and says what was not checked (whether the AI read the notice well, or whether the notice itself is right).
 - Step-by-step mode announces "Step X of N", the action and the evidence; optional read-aloud with stop/repeat; keyboard-first; high-contrast and text-size controls; Atkinson Hyperlegible font.
 
 ## 5. Technical feasibility — what actually exists today (verified 25 Nov 2026)
-Working in the repository: strict-TypeScript Next.js app; typed task schema; deterministic verifier; safe handling of truncated/invalid AI output; 62 automated unit tests (verifier, parsing, workflow incl. adversarial and failure cases); 20 browser tests (desktop + mobile) including keyboard flow and automated axe scans; labelled sample mode.
-Implemented but **not yet run against live AI** (needs Firebase project configuration): Firebase AI Logic hybrid inference (on-device Gemini Nano in Chrome with cloud fallback; reports which path ran).
+Working in the repository: strict-TypeScript Next.js app; typed task schema; deterministic verifier; safe handling of truncated/invalid AI output; automated unit and browser tests (verifier, parsing, workflow, adversarial and failure cases, keyboard flow, automated axe scans; exact counts and commit in `docs/engineering/EVIDENCE_REGISTER.md`); labelled sample mode.
+Implemented but **not yet run against live AI** (needs Firebase project configuration): Firebase AI Logic hybrid inference (Chrome's built-in model with cloud fallback; reports which path ran). Separately, a direct browser test showed Chrome's built-in model runs on one development PC and returned structured JSON, while omitting one task from a two-task notice. See `docs/dsn/claims-register.md` for what we can and cannot claim.
 Not done: manual screen-reader testing (NVDA/TalkBack), any testing with blind or low-vision participants, deployment.
 
 ## 6. Differentiation
