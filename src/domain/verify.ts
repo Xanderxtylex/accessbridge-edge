@@ -9,6 +9,7 @@ import {
 import { scanForInstructions } from "./notice";
 import {
   type Conflict,
+  type ConsistencyTier,
   type EvidenceStatus,
   type FollowUp,
   type Issue,
@@ -134,7 +135,7 @@ function findConflicts(sentences: Sentence[]): Conflict[] {
         kind: "date",
         values: distinct.map((d) => d.raw),
         spans,
-        message: `The notice gives different ${topic} dates: ${distinct.map((d) => d.raw).join(" and ")}. Confirm the correct date with the issuing office before relying on either.`,
+        message: `The notice gives different ${topic} dates: ${distinct.map((d) => d.raw).join(" and ")}. Ask the issuing office which date applies before relying on either.`,
       });
     }
   }
@@ -160,7 +161,7 @@ function findConflicts(sentences: Sentence[]): Conflict[] {
         kind: "amount",
         values: raws,
         spans: list.map((l) => l.span),
-        message: `The notice gives different amounts for the ${name}: ${raws.join(" and ")}. Confirm the correct amount before paying.`,
+        message: `The notice gives different amounts for the ${name}: ${raws.join(" and ")}. Ask the issuing office which amount applies before paying.`,
       });
     }
   }
@@ -239,6 +240,7 @@ function verifyTask(
   const issues: Issue[] = [];
   let span: { start: number; end: number } | null = null;
   let followUp: FollowUp | null = null;
+  let valuesChecked = 0;
 
   const located = locateQuote(srcNorm, task.quote);
   if ("error" in located) {
@@ -296,6 +298,8 @@ function verifyTask(
     // Prose the model wrote must not introduce values the notice does not contain.
     const prose = normalizeSimple([task.action, task.explanation, task.condition ?? ""].join(" . "));
     const proseClaims = extractClaims(prose);
+    valuesChecked =
+      new Set([...task.dates.map((d) => d.text), ...task.amounts.map((a) => a.text), ...[...proseClaims.dates, ...proseClaims.amounts, ...proseClaims.urls, ...proseClaims.emails].map((c) => c.raw)]).size;
     for (const d of proseClaims.dates) {
       if (!hasDateKey(srcClaims.dates, d.key))
         pushIssue(issues, "PROSE_VALUE_NOT_IN_NOTICE", "error", `The step text mentions the date “${d.raw}”, which is not in your notice.`);
@@ -346,9 +350,19 @@ function verifyTask(
       ? "needs_review"
       : "supported";
 
+  const VALUE_CODES = new Set<IssueCode>(["DATE_NOT_IN_NOTICE","DATE_NOT_IN_QUOTE","DATE_UNPARSEABLE","DATE_AMBIGUOUS","AMOUNT_NOT_IN_NOTICE","AMOUNT_NOT_IN_QUOTE","AMOUNT_UNPARSEABLE","PROSE_VALUE_NOT_IN_NOTICE","PROSE_VALUE_NOT_IN_QUOTE","LINK_NOT_IN_NOTICE","DEADLINE_CLAIM_MISMATCH"]);
+  const consistency: ConsistencyTier = !span
+    ? "not_checked"
+    : issues.some((i) => VALUE_CODES.has(i.code))
+      ? "inconsistent"
+      : valuesChecked > 0
+        ? "consistent"
+        : "nothing_to_check";
+
   return {
     task: {
       id,
+      tiers: { sourceLocated: span !== null, consistency, valuesChecked },
       order: task.order,
       action: task.action,
       kind: task.kind,
@@ -447,7 +461,7 @@ export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan
   } else {
     status = "checked";
     statusReason =
-      "Every step's quote was found in your notice and its dates and amounts match that quote. This is a text check, not proof the steps are right: confirm each step yourself.";
+      "A source sentence was found in your notice for every step, and the dates, amounts and links in the steps are consistent with those sentences. That does not show the steps are right: the AI's reading of each sentence, and the notice itself, still need your confirmation.";
   }
 
   return {

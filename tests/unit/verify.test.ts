@@ -26,8 +26,8 @@ describe("verifier — correct requirements (CASE-1)", () => {
     }
   });
 
-  it("never describes a checked plan as proof of correctness", () => {
-    expect(plan.statusReason).toMatch(/text check, not proof/i);
+  it("never describes a checked plan as showing the steps are right", () => {
+    expect(plan.statusReason).toMatch(/does not show the steps are right/i);
   });
 });
 

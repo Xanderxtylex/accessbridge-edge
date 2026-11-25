@@ -16,6 +16,10 @@ type GenerativeModel = import("firebase/ai").GenerativeModel;
 let modelPromise: Promise<{ model: GenerativeModel; preference: string }> | null = null;
 let modelPreference: string | null = null;
 
+function isLocalHost(): boolean {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname ?? "");
+}
+
 /** Initialise Firebase, App Check and the hybrid model lazily, in the browser only. */
 async function getModel(preference: AnalyseOptions["preference"]): Promise<GenerativeModel> {
   if (typeof window === "undefined") {
@@ -46,7 +50,7 @@ async function getModel(preference: AnalyseOptions["preference"]): Promise<Gener
     ]);
     const app = getApps()[0] ?? initializeApp(cfg.firebase!);
 
-    if (cfg.appCheck.kind === "debug") {
+    if (process.env.NODE_ENV !== "production" && cfg.appCheck.kind === "debug" && isLocalHost()) {
       // Debug provider: Firebase prints a token in the console to register under App Check > Manage debug tokens.
       (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
     }
@@ -115,7 +119,7 @@ function mapError(e: unknown): InferenceError {
     return new InferenceError("APP_CHECK_REJECTED", "The AI service rejected this app's App Check token, so no analysis was produced.", { cause: e });
   if (/429|quota|rate|resource.?exhausted/i.test(msg))
     return new InferenceError("QUOTA", "The AI service is busy or its free quota is used up. Try again later.", { cause: e });
-  return new InferenceError("PROVIDER_ERROR", "The AI service could not complete the analysis. Nothing was shown as verified.", { cause: e });
+  return new InferenceError("PROVIDER_ERROR", "The AI service could not complete the analysis. No checklist was produced.", { cause: e });
 }
 
 function abortable<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {

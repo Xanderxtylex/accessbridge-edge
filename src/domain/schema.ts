@@ -106,6 +106,14 @@ export interface Issue {
   message: string;
 }
 
+/**
+ * Trust tiers, kept separate on purpose:
+ *  (a) sourceLocated  - the cited quote was found in the notice. Proves PRESENCE of the text only.
+ *  (b) consistency    - dates/amounts/links stated by the step match the cited quote (machine-checked).
+ *  (c) user confirmation - never set here; only the user can confirm a step.
+ */
+export type ConsistencyTier = "consistent" | "inconsistent" | "nothing_to_check" | "not_checked";
+
 export interface VerifiedTask {
   id: string;
   order: number;
@@ -116,6 +124,7 @@ export interface VerifiedTask {
   explanation: string;
   dates: string[];
   amounts: string[];
+  tiers: { sourceLocated: boolean; consistency: ConsistencyTier; valuesChecked: number };
   evidence: {
     status: EvidenceStatus;
     quote: string;

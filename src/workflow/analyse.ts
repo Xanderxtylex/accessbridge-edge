@@ -38,7 +38,7 @@ export async function analyseNotice(
     outcome = await provider.analyse(v.text, options);
   } catch (e) {
     if (e instanceof InferenceError) return { ok: false, stage: "inference", code: e.code, message: e.userMessage };
-    return { ok: false, stage: "inference", code: "PROVIDER_ERROR", message: "The analysis could not be completed. Nothing was shown as verified." };
+    return { ok: false, stage: "inference", code: "PROVIDER_ERROR", message: "The analysis could not be completed. No checklist was produced." };
   }
 
   const parsed = parseModelOutput(outcome.rawText);

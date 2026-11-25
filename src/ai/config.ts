@@ -35,7 +35,9 @@ export function readConfig(): AiRuntimeConfig {
     .map((k) => `NEXT_PUBLIC_FIREBASE_${k.replace(/[A-Z]/g, (c) => "_" + c).toUpperCase()}`);
 
   const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY;
-  const debug = process.env.NEXT_PUBLIC_APPCHECK_DEBUG === "1";
+  // The debug provider can never exist in a production build: NODE_ENV is inlined at build time,
+  // so this branch (and the debug-token code in firebase.ts) is removed from deployed bundles.
+  const debug = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_APPCHECK_DEBUG === "1";
 
   return {
     firebase:

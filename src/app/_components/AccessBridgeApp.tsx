@@ -212,7 +212,7 @@ export function AccessBridgeApp() {
           <h2>The notice could not be turned into a checklist</h2>
           <p>{result.message}</p>
           <p className="help" style={{ color: "inherit" }}>
-            Nothing is shown as verified. You can edit the notice and try again, or switch to the stored sample.
+            No checklist is shown. You can edit the notice and try again, or switch to the stored sample.
           </p>
         </div>
       )}

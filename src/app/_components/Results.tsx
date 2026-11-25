@@ -4,23 +4,54 @@ import { type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { describeOrigin } from "@/ai/types";
 import type { EvidenceStatus, VerifiedTask } from "@/domain/schema";
 import type { AnalysisResult } from "@/workflow/analyse";
+import { TIER_TEXT } from "@/domain/wording";
 import { Walkthrough } from "./Walkthrough";
 
 type Ok = Extract<AnalysisResult, { ok: true }>;
 
-export const STATUS_LABEL: Record<EvidenceStatus, { text: string; cls: string; icon: string }> = {
-  supported: { text: "Quote found in your notice", cls: "ok", icon: "✓" },
-  needs_review: { text: "Needs your review", cls: "warn", icon: "!" },
-  unsupported: { text: "Not found in your notice", cls: "bad", icon: "✕" },
+const FLAG: Record<EvidenceStatus, { text: string; cls: string; icon: string }> = {
+  supported: { text: "No warnings", cls: "info", icon: "–" },
+  needs_review: { text: "Has warnings: review before relying on it", cls: "warn", icon: "!" },
+  unsupported: { text: "Source not located", cls: "bad", icon: "✕" },
 };
 
 export function StatusBadge({ status }: { status: EvidenceStatus }) {
-  const s = STATUS_LABEL[status];
+  const s = FLAG[status];
   return (
     <span className={`badge ${s.cls}`}>
       <span aria-hidden="true">{s.icon}</span>
       {s.text}
     </span>
+  );
+}
+
+/**
+ * Three SEPARATE trust tiers (see src/domain/wording.ts):
+ * (a) source located, (b) machine-checked consistency of values, (c) the user's own confirmation.
+ */
+export function Tiers({ task, confirmed }: { task: VerifiedTask; confirmed: boolean }) {
+  const t = task.tiers;
+  return (
+    <ul className="tiers" aria-label={`Trust checks for step ${task.order}`}>
+      <li>
+        <span className={`badge ${t.sourceLocated ? "info" : "bad"}`}>
+          <span aria-hidden="true">{t.sourceLocated ? "①" : "✕"}</span>Source located
+        </span>{" "}
+        {t.sourceLocated ? TIER_TEXT.sourceLocated.yes : TIER_TEXT.sourceLocated.no}
+      </li>
+      <li>
+        <span className={`badge ${t.consistency === "consistent" ? "info" : t.consistency === "inconsistent" ? "warn" : "info"}`}>
+          <span aria-hidden="true">②</span>Machine check of values
+        </span>{" "}
+        {TIER_TEXT.consistency[t.consistency]}
+      </li>
+      <li>
+        <span className={`badge ${confirmed ? "ok" : "warn"}`}>
+          <span aria-hidden="true">③</span>Your confirmation
+        </span>{" "}
+        {confirmed ? TIER_TEXT.user.yes : TIER_TEXT.user.no}
+      </li>
+    </ul>
   );
 }
 
@@ -35,7 +66,7 @@ export function Results({ result, ref }: { result: Ok; ref?: Ref<HTMLDivElement>
   const bannerCls = plan.status === "checked" ? "ok" : plan.status === "needs_review" ? "warn" : "bad";
   const bannerTitle =
     plan.status === "checked"
-      ? "Every step matched your notice"
+      ? "A source was found for every step. Your confirmation is still needed."
       : plan.status === "needs_review"
         ? "Some of this needs your review"
         : "No reliable checklist could be made";
@@ -194,6 +225,7 @@ function StepItem({ task, done, onToggle, onShow }: { task: VerifiedTask; done: 
         <StatusBadge status={task.evidence.status} /> <span className="badge info">{task.mandatory ? "Required" : "Optional or conditional"}</span>
       </p>
       <div style={{ marginLeft: "2.1rem" }}>
+        <Tiers task={task} confirmed={done} />
         {task.condition && <p style={{ margin: "0.4rem 0" }}><strong>Applies if:</strong> {task.condition}</p>}
         {(task.dates.length > 0 || task.amounts.length > 0) && (
           <p style={{ margin: "0.4rem 0" }}>

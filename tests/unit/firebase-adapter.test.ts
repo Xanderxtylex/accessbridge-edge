@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The adapter's job: report the origin the SDK reports (never what the user
+ * asked for), and fail honestly. The Firebase SDK is mocked here, so these
+ * tests prove OUR mapping logic, not that Firebase works (see the live evidence).
+ */
+const sdk = vi.hoisted(() => ({
+  inferenceSource: "in_cloud" as string | undefined,
+  generate: null as null | (() => Promise<unknown>),
+  init: null as null | (() => Promise<void>),
+  modes: [] as string[],
+  appCheckCalls: 0,
+}));
+
+vi.mock("firebase/app", () => ({ getApps: () => [], initializeApp: () => ({}) }));
+vi.mock("firebase/app-check", () => ({
+  initializeAppCheck: () => {
+    sdk.appCheckCalls++;
+  },
+  ReCaptchaEnterpriseProvider: class {},
+}));
+vi.mock("firebase/ai", () => ({
+  getAI: () => ({}),
+  GoogleAIBackend: class {},
+  InferenceMode: { PREFER_ON_DEVICE: "prefer_on_device", ONLY_IN_CLOUD: "only_in_cloud" },
+  getGenerativeModel: (_ai: unknown, p: { mode: string }) => {
+    sdk.modes.push(p.mode);
+    return {
+      initializeDeviceModel: () => (sdk.init ? sdk.init() : Promise.resolve()),
+      generateContent: async () => {
+        if (sdk.generate) return sdk.generate();
+        return { response: { inferenceSource: sdk.inferenceSource, text: () => '{"tasks":[],"unknowns":[]}' } };
+      },
+    };
+  },
+}));
+
+const ENV = {
+  NEXT_PUBLIC_FIREBASE_API_KEY: "test-not-a-real-key",
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "x.firebaseapp.com",
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: "x",
+  NEXT_PUBLIC_FIREBASE_APP_ID: "1:1:web:1",
+  NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY: "site-key",
+};
+const opts = () => ({ signal: new AbortController().signal, preference: "prefer_on_device" as const });
+
+async function load(env: Record<string, string | undefined> = ENV) {
+  vi.resetModules();
+  for (const k of Object.keys(ENV)) delete process.env[k];
+  delete process.env.NEXT_PUBLIC_APPCHECK_DEBUG;
+  for (const [k, v] of Object.entries(env)) if (v !== undefined) process.env[k] = v;
+  return import("@/ai/firebase");
+}
+
+beforeEach(() => {
+  sdk.inferenceSource = "in_cloud";
+  sdk.generate = null;
+  sdk.init = null;
+  sdk.modes = [];
+  sdk.appCheckCalls = 0;
+  vi.stubGlobal("window", {});
+  vi.stubGlobal("self", {});
+  delete (globalThis as { __abAppCheck?: boolean }).__abAppCheck;
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("origin badge comes only from the SDK's inferenceSource", () => {
+  it.each([
+    ["on_device", "on_device"],
+    ["in_cloud", "in_cloud"],
+  ])("SDK says %s → origin %s", async (src, expected) => {
+    sdk.inferenceSource = src;
+    const { firebaseHybridProvider } = await load();
+    const r = await firebaseHybridProvider.analyse("n", opts());
+    expect(r.origin).toBe(expected);
+  });
+
+  it("PREFER_ON_DEVICE that fell back to cloud is reported as cloud, not on-device", async () => {
+    sdk.inferenceSource = "in_cloud"; // user asked for device, SDK fell back
+    const { firebaseHybridProvider } = await load();
+    const r = await firebaseHybridProvider.analyse("n", { ...opts(), preference: "prefer_on_device" });
+    expect(sdk.modes).toContain("prefer_on_device");
+    expect(r.origin).toBe("in_cloud");
+  });
+
+  it("an SDK result with no inferenceSource is discarded, never mislabelled", async () => {
+    sdk.inferenceSource = undefined;
+    const { firebaseHybridProvider } = await load();
+    await expect(firebaseHybridProvider.analyse("n", opts())).rejects.toMatchObject({ code: "PROVIDER_ERROR" });
+  });
+
+  it("cloud_only preference requests ONLY_IN_CLOUD mode", async () => {
+    const { firebaseHybridProvider } = await load();
+    await firebaseHybridProvider.analyse("n", { ...opts(), preference: "cloud_only" });
+    expect(sdk.modes).toEqual(["only_in_cloud"]);
+  });
+});
+
+describe("honest failure paths", () => {
+  it("missing Firebase env → NOT_CONFIGURED and no SDK call", async () => {
+    const { firebaseHybridProvider } = await load({});
+    await expect(firebaseHybridProvider.analyse("n", opts())).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+    expect(sdk.modes).toEqual([]);
+  });
+
+  it("no App Check configured → APP_CHECK_MISSING, nothing sent", async () => {
+    const { firebaseHybridProvider } = await load({ ...ENV, NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY: undefined });
+    await expect(firebaseHybridProvider.analyse("n", opts())).rejects.toMatchObject({ code: "APP_CHECK_MISSING" });
+    expect(sdk.modes).toEqual([]);
+  });
+
+  it("App Check rejection from the service → APP_CHECK_REJECTED", async () => {
+    sdk.generate = async () => {
+      throw new Error("AI: Firebase App Check token is invalid (403)");
+    };
+    const { firebaseHybridProvider } = await load();
+    await expect(firebaseHybridProvider.analyse("n", opts())).rejects.toMatchObject({ code: "APP_CHECK_REJECTED" });
+  });
+
+  it("quota / 429 → QUOTA", async () => {
+    sdk.generate = async () => {
+      throw new Error("429 RESOURCE_EXHAUSTED quota");
+    };
+    const { firebaseHybridProvider } = await load();
+    await expect(firebaseHybridProvider.analyse("n", opts())).rejects.toMatchObject({ code: "QUOTA" });
+  });
+
+  it("unknown cloud error → PROVIDER_ERROR with a safe message (no raw text)", async () => {
+    sdk.generate = async () => {
+      throw new Error("internal apiKey=AIzaSECRET failure");
+    };
+    const { firebaseHybridProvider } = await load();
+    const e = await firebaseHybridProvider.analyse("n", opts()).catch((x) => x);
+    expect(e.code).toBe("PROVIDER_ERROR");
+    expect(e.userMessage).not.toMatch(/AIza|SECRET/);
+  });
+
+  it("user cancel → CANCELLED", async () => {
+    const ctrl = new AbortController();
+    sdk.generate = () => new Promise(() => {}); // never resolves
+    const { firebaseHybridProvider } = await load();
+    const p = firebaseHybridProvider.analyse("n", { signal: ctrl.signal, preference: "prefer_on_device" });
+    setTimeout(() => ctrl.abort(), 20);
+    await expect(p).rejects.toMatchObject({ code: "CANCELLED" });
+  });
+
+  it("on-device model download refused or incomplete → DEVICE_UNAVAILABLE", async () => {
+    sdk.init = async () => {
+      throw new Error("NotAllowedError: download requires user activation");
+    };
+    const { prepareDeviceModel } = await load();
+    await expect(prepareDeviceModel(() => {})).rejects.toMatchObject({ code: "DEVICE_UNAVAILABLE" });
+  });
+
+  it("offline → OFFLINE", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    sdk.generate = async () => {
+      throw new Error("fetch failed");
+    };
+    const { firebaseHybridProvider } = await load();
+    await expect(firebaseHybridProvider.analyse("n", opts())).rejects.toMatchObject({ code: "OFFLINE" });
+  });
+});
+
+describe("capability probe is honest", () => {
+  it("no LanguageModel global → unsupported (never pretends)", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 Firefox/130.0" });
+    delete (globalThis as { LanguageModel?: unknown }).LanguageModel;
+    const { probeDeviceModel } = await import("@/ai/capability");
+    expect((await probeDeviceModel()).status).toBe("unsupported");
+  });
+  it("availability() throws → unavailable", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 Chrome/157.0.0.0" });
+    vi.stubGlobal("LanguageModel", {
+      availability: async () => {
+        throw new Error("boom");
+      },
+    });
+    const { probeDeviceModel } = await import("@/ai/capability");
+    expect((await probeDeviceModel()).status).toBe("unavailable");
+  });
+  it("passes through the browser's own status", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 Chrome/157.0.0.0" });
+    for (const s of ["available", "downloadable", "downloading", "unavailable"] as const) {
+      vi.stubGlobal("LanguageModel", { availability: async () => s });
+      const { probeDeviceModel } = await import("@/ai/capability");
+      expect((await probeDeviceModel()).status).toBe(s);
+    }
+  });
+});
