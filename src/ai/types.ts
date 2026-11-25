@@ -1,0 +1,66 @@
+/** Where the answer actually came from. Reported from the runtime result, never from user preference. */
+export type InferenceOrigin = "on_device" | "in_cloud" | "sample";
+
+export type InferencePreference = "prefer_on_device" | "cloud_only";
+
+export interface AnalyseOutcome {
+  rawText: string;
+  origin: InferenceOrigin;
+  latencyMs: number;
+  /** Free-text, e.g. the model id when the SDK exposes it. */
+  detail?: string;
+}
+
+export interface AnalyseOptions {
+  signal: AbortSignal;
+  preference: InferencePreference;
+}
+
+export interface InferenceProvider {
+  readonly id: "firebase-hybrid" | "sample";
+  analyse(notice: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
+}
+
+export type InferenceErrorCode =
+  | "NOT_CONFIGURED"
+  | "APP_CHECK_MISSING"
+  | "APP_CHECK_REJECTED"
+  | "OFFLINE"
+  | "TIMEOUT"
+  | "CANCELLED"
+  | "QUOTA"
+  | "DEVICE_UNAVAILABLE"
+  | "PROVIDER_ERROR";
+
+export class InferenceError extends Error {
+  constructor(
+    public readonly code: InferenceErrorCode,
+    /** Safe, plain-language message for the user. */
+    public readonly userMessage: string,
+    options?: { cause?: unknown },
+  ) {
+    super(userMessage, options);
+    this.name = "InferenceError";
+  }
+}
+
+/** Honest, user-facing wording for each origin. */
+export function describeOrigin(origin: InferenceOrigin): { label: string; privacy: string } {
+  switch (origin) {
+    case "on_device":
+      return {
+        label: "On this device (Chrome's built-in model)",
+        privacy: "Your notice was processed on this device and was not sent to Google's servers for this analysis.",
+      };
+    case "in_cloud":
+      return {
+        label: "In the cloud (Google Gemini through Firebase AI Logic)",
+        privacy: "Your notice text was sent to Google's cloud AI service to produce this analysis.",
+      };
+    case "sample":
+      return {
+        label: "Sample mode (stored example, no AI used)",
+        privacy: "Nothing was sent anywhere. This is a stored example, not a live AI answer.",
+      };
+  }
+}
