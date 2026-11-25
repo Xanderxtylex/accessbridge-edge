@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { findForbiddenWording } from "../../src/domain/wording";
 
 test.describe("notice → evidence-checked checklist (sample mode, production build)", () => {
   test("golden path with keyboard and screen-reader semantics", async ({ page }) => {
@@ -20,12 +21,12 @@ test.describe("notice → evidence-checked checklist (sample mode, production bu
     await expect(results).toBeVisible();
     await expect(results).toBeFocused(); // focus moves to results
 
-    await expect(page.getByRole("region", { name: "Overall result" })).toContainText(/every step matched your notice/i);
+    await expect(page.getByRole("region", { name: "Overall result" })).toContainText(/a source was found for every step/i);
     // Origin is truthfully labelled as sample, never as AI.
     await expect(page.getByText("Sample mode (stored example, no AI used)")).toBeVisible();
     await expect(page.getByText(/not a live ai answer|stored example, not a live AI answer/i).first()).toBeVisible();
 
-    const steps = page.getByRole("list", { name: /all steps, in order/i }).getByRole("listitem");
+    const steps = page.locator("ol.steps > li");
     await expect(steps).toHaveCount(7);
 
     // Progress is tracked and announced
@@ -119,5 +120,78 @@ test.describe("automated accessibility checks (axe) — supplement, not proof of
     await page.goto("/");
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(r.violations.map((v) => v.id)).toEqual([]);
+  });
+});
+
+test.describe("trust tiers and wording (rendered page)", () => {
+  async function renderedChromeText(page: import("@playwright/test").Page) {
+    // Everything a user or screen reader gets, EXCEPT the user's own notice text and quoted evidence.
+    return page.evaluate(() => {
+      const clone = document.body.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll(".notice-view, blockquote.evidence, textarea, script, style, noscript, option").forEach((n) => n.remove());
+      const labels = [...clone.querySelectorAll("[aria-label],[aria-description],[title],[alt]")].flatMap((n) =>
+        ["aria-label", "aria-description", "title", "alt"].map((a) => n.getAttribute(a) ?? ""),
+      );
+      return [clone.textContent ?? "", ...labels].join(" | ");
+    });
+  }
+
+  test("each step shows three separate tiers; 'source located' never claims correctness", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /load sample notice/i }).click();
+    await page.getByRole("button", { name: "Analyse notice" }).click();
+    const feeStep = page.locator("ol.steps > li").nth(1);
+    const tiers = feeStep.getByRole("list", { name: /trust checks for step 2/i });
+    await expect(tiers).toContainText("Source located");
+    await expect(tiers).toContainText("not that the step is right");
+    await expect(tiers).toContainText("Machine check of values");
+    await expect(tiers).toContainText("consistent with the quote");
+    await expect(tiers).toContainText("Your confirmation");
+    await expect(tiers).toContainText("Not confirmed yet");
+    await feeStep.getByRole("checkbox").check();
+    await expect(tiers).toContainText("Confirmed by you");
+  });
+
+  test("a step with no dates or amounts says there was nothing to check, not 'consistent'", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /load sample notice/i }).click();
+    await page.getByRole("button", { name: "Analyse notice" }).click();
+    const receiptStep = page.locator("ol.steps > li").nth(2);
+    await expect(receiptStep).toContainText("nothing to check");
+  });
+
+  for (const sample of [0, 1]) {
+    test(`no forbidden wording anywhere in the rendered results (sample ${sample + 1}) incl. aria-labels`, async ({ page }) => {
+      await page.goto("/");
+      await page.getByLabel("Choose a sample").selectOption({ index: sample });
+      await page.getByRole("button", { name: /load sample notice/i }).click();
+      await page.getByRole("button", { name: "Analyse notice" }).click();
+      await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible();
+      await page.locator("details > summary").first().click();
+      expect(findForbiddenWording(await renderedChromeText(page))).toEqual([]);
+    });
+  }
+
+  test("no forbidden wording on the start page or the error state", async ({ page }) => {
+    await page.goto("/");
+    expect(findForbiddenWording(await renderedChromeText(page))).toEqual([]);
+    await page.getByLabel("Notice text").fill("too short");
+    await page.getByRole("button", { name: "Analyse notice" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: /could not be turned/i })).toBeVisible();
+    expect(findForbiddenWording(await renderedChromeText(page))).toEqual([]);
+  });
+});
+
+test.describe("production bundle never reaches for the AI service without configuration", () => {
+  test("live option is disabled and no firebase network call is made when unconfigured", async ({ page }) => {
+    const calls: string[] = [];
+    page.on("request", (r) => {
+      if (/googleapis.com|firebase/i.test(new URL(r.url()).hostname)) calls.push(r.url());
+    });
+    await page.goto("/");
+    await page.getByRole("button", { name: /load sample notice/i }).click();
+    await page.getByRole("button", { name: "Analyse notice" }).click();
+    await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible();
+    expect(calls).toEqual([]);
   });
 });

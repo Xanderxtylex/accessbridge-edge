@@ -12,6 +12,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npm run scan:secrets:selftest
+      - run: npm run scan:secrets build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
-      - run: npm audit --omit=dev --audit-level=critical
+      - run: npm audit --omit=dev
