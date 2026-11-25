@@ -12,6 +12,8 @@ const rules = [
   // only READS this global, so its bare name is not a finding. Build output only, source maps excluded.
   { name: "debug mode enabled in production build", re: /FIREBASE_APPCHECK_DEBUG_TOKEN\s*=\s*(true|!0)/g, scope: "build-code" },
   { name: "NEXT_PUBLIC debug flag value inlined in build", re: /NEXT_PUBLIC_APPCHECK_DEBUG["']?\s*[=:]\s*["']?1/g, scope: "build-code" },
+  // The phrase "debug token" followed within 80 chars by a UUID, in any scanned text (build output or git history).
+  { name: "debug token printed with its value", re: /debug token[\s\S]{0,80}?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi },
   { name: "dev probe present in production build", re: /ACCESSBRIDGE_DEV_PROBE/g, scope: "build-code" },
   { name: "gemini/google server api key env name", re: /(GEMINI_API_KEY|GOOGLE_API_KEY|GOOGLE_GENERATIVE_AI_API_KEY)\s*[=:]\s*["']?[A-Za-z0-9_-]{20,}/g },
   { name: "private key block", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
@@ -66,6 +68,7 @@ if (mode === "selftest") {
     "app-check-debug-token VALUE": `self.FIREBASE_APPCHECK_DEBUG_TOKEN = "${FAKE_UUID}"`,
     "debug mode enabled in production build": "self.FIREBASE_APPCHECK_DEBUG_TOKEN=!0",
     "NEXT_PUBLIC debug flag value inlined in build": 'NEXT_PUBLIC_APPCHECK_DEBUG:"1"',
+    "debug token printed with its value": "debug " + "token: " + ["123e4567", "e89b", "42d3", "a456", "426614174000"].join("-"),
     "dev probe present in production build": "data-testid=ACCESSBRIDGE_DEV_PROBE",
     "gemini/google server api key env name": "GEMINI_API_KEY=" + "a".repeat(30),
     "private key block": "-----BEGIN " + "PRIVATE KEY-----", // built at runtime: no literal in source
