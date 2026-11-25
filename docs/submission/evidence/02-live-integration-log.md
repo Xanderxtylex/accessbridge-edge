@@ -1,0 +1,9 @@
+# Live Firebase integration log (chronological; no tokens, keys or notice text recorded)
+
+Project: `accessbridge-ai-d0776` (Spark plan), web app "AccessBridge Web", Gemini Developer API, App Check "Basic - Enforced" for Firebase AI Logic, attestation provider reCAPTCHA Enterprise (score-based) with domain list `accessbridge-ai-rho.vercel.app` only (per owner's console screenshots). Local variable NAMES verified set; values never printed.
+
+## 2026-11-25 — Pre-registration run (EXPECTED rejection, not a bug)
+- Setup: `NEXT_PUBLIC_APPCHECK_DEBUG=1 npx next dev -p 3000` (flag passed via process environment only; `.env.local` flag left empty). Vercel project has **no** environment variables in any scope (`vercel env ls`), so the flag cannot exist there.
+- Defect found and fixed first: `readConfig` gave the reCAPTCHA site key priority over the debug flag, so localhost used reCAPTCHA and failed with `appCheck/recaptcha-error` (localhost is deliberately not in the key's domain list). Fixed (`src/ai/config.ts`), regression tests added (`tests/unit/config.test.ts`: debug wins only in non-production; production ignores it).
+- After the fix, in a throwaway headless Chromium profile (its debug token was never printed or stored, and is not registered): the SDK debug-token line appeared (boolean check only); App Check exchange `…firebaseappcheck.googleapis.com/v1/projects/[p]/apps/[app]:exchangeDebugToken` returned **HTTP 403** (`appCheck/fetch-status-error`). This is the expected result for an unregistered debug token.
+- Status: **waiting for the owner** to open `http://localhost:3000/dev/hybrid` in his own Chrome, copy the debug token from his own console and register it (Firebase console → App Check → Apps → AccessBridge Web → Manage debug tokens). No live inference result exists yet.

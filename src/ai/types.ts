@@ -37,11 +37,15 @@ export class InferenceError extends Error {
     public readonly code: InferenceErrorCode,
     /** Safe, plain-language message for the user. */
     public readonly userMessage: string,
-    options?: { cause?: unknown },
+    options?: { cause?: unknown; diagnostic?: string },
   ) {
-    super(userMessage, options);
+    super(userMessage, options?.cause !== undefined ? { cause: options.cause } : undefined);
     this.name = "InferenceError";
+    this.diagnostic = options?.diagnostic;
   }
+
+  /** Redacted technical detail (SDK error name/code/status). For developers and evidence, never raw provider text. */
+  readonly diagnostic?: string;
 }
 
 /** Honest, user-facing wording for each origin. */

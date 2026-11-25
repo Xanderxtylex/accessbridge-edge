@@ -74,8 +74,26 @@ export function AccessBridgeApp() {
     if (source === "sample") selectSample(sampleId);
     const ctrl = new AbortController();
     abortRef.current = ctrl;
-    setPhase("analysing");
     setResult(null);
+    // The SDK silently falls back to the cloud if the device model was never initialised, so initialise it
+    // here, inside the user's click, before analysing. (Failure is non-fatal: the origin badge then says "cloud".)
+    if (
+      source === "live" &&
+      preference === "prefer_on_device" &&
+      device &&
+      ["available", "downloadable", "downloading"].includes(device.status)
+    ) {
+      setPhase("preparing");
+      setProgress(0);
+      announce("Preparing the on-device model. This can take several minutes the first time.");
+      try {
+        await prepareDeviceModel((f) => setProgress(f));
+      } catch {
+        /* analysis proceeds and reports where it actually ran */
+      }
+      setProgress(null);
+    }
+    setPhase("analysing");
     announce("Analysing your notice. Please wait.");
     const r = await analyseNotice(notice, source === "sample" ? sampleProvider : firebaseHybridProvider, {
       signal: ctrl.signal,

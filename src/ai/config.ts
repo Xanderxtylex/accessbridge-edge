@@ -51,7 +51,9 @@ export function readConfig(): AiRuntimeConfig {
           }
         : null,
     missing,
-    appCheck: siteKey ? { kind: "recaptcha-enterprise", siteKey } : debug ? { kind: "debug" } : { kind: "none" },
+    // Debug wins when it is (build-time) allowed: on localhost the reCAPTCHA key's domain list rejects the origin.
+    // In production builds `debug` is always false, so the site key is used.
+    appCheck: debug ? { kind: "debug" } : siteKey ? { kind: "recaptcha-enterprise", siteKey } : { kind: "none" },
     cloudModel: process.env.NEXT_PUBLIC_CLOUD_MODEL || "gemini-3.5-flash-lite",
   };
 }

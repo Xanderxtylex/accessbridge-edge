@@ -23,7 +23,12 @@ vi.mock("firebase/app-check", () => ({
 vi.mock("firebase/ai", () => ({
   getAI: () => ({}),
   GoogleAIBackend: class {},
-  InferenceMode: { PREFER_ON_DEVICE: "prefer_on_device", ONLY_IN_CLOUD: "only_in_cloud" },
+  InferenceMode: {
+    PREFER_ON_DEVICE: "prefer_on_device",
+    ONLY_ON_DEVICE: "only_on_device",
+    ONLY_IN_CLOUD: "only_in_cloud",
+    PREFER_IN_CLOUD: "prefer_in_cloud",
+  },
   getGenerativeModel: (_ai: unknown, p: { mode: string }) => {
     sdk.modes.push(p.mode);
     return {
@@ -187,5 +192,45 @@ describe("capability probe is honest", () => {
       const { probeDeviceModel } = await import("@/ai/capability");
       expect((await probeDeviceModel()).status).toBe(s);
     }
+  });
+});
+
+describe("all four SDK modes and safe diagnostics", () => {
+  it.each(["only_on_device", "prefer_on_device", "only_in_cloud", "prefer_in_cloud"] as const)("fixed mode %s is requested from the SDK", async (mode) => {
+    const { createFirebaseProvider } = await load();
+    await createFirebaseProvider(mode).analyse("n", opts());
+    expect(sdk.modes).toEqual([mode]);
+  });
+
+  it("device-model initialisation is skipped for cloud-only and runs for device modes", async () => {
+    let inits = 0;
+    sdk.init = async () => {
+      inits++;
+    };
+    const { prepareDeviceModel } = await load();
+    await prepareDeviceModel(() => {}, "only_in_cloud");
+    expect(inits).toBe(0);
+    await prepareDeviceModel(() => {}, "only_on_device");
+    expect(inits).toBe(1);
+  });
+
+  it("diagnose() never exposes keys, request URLs or ids", async () => {
+    const { diagnose } = await load();
+    const e = Object.assign(new Error("fetch to https://x.googleapis.com/v1/models?key=AIza" + "B".repeat(35) + " id 123e4567-e89b-42d3-a456-426614174000 failed"), { code: "fetch-error", status: 403 });
+    const d = diagnose(e);
+    expect(d).toContain("code=fetch-error");
+    expect(d).toContain("status=403");
+    expect(d).not.toMatch(/AIza|googleapis|123e4567/);
+  });
+
+  it("the SDK failure diagnostic is attached to the InferenceError but the user message stays generic", async () => {
+    sdk.generate = async () => {
+      throw Object.assign(new Error("Firebase App Check token invalid"), { status: 403 });
+    };
+    const { firebaseHybridProvider } = await load();
+    const e = await firebaseHybridProvider.analyse("n", opts()).catch((x) => x);
+    expect(e.code).toBe("APP_CHECK_REJECTED");
+    expect(e.diagnostic).toContain("status=403");
+    expect(e.userMessage).not.toMatch(/403|token invalid/);
   });
 });

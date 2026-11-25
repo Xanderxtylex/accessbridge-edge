@@ -12,20 +12,50 @@ import { PROPOSAL_JSON_SCHEMA } from "@/domain/schema";
 const REQUEST_TIMEOUT_MS = 60_000;
 
 type GenerativeModel = import("firebase/ai").GenerativeModel;
+type AppCheckInstance = import("firebase/app-check").AppCheck;
 
-let modelPromise: Promise<{ model: GenerativeModel; preference: string }> | null = null;
-let modelPreference: string | null = null;
+/** The four SDK inference modes. The product UI offers two; the dev probe exercises all four. */
+export type SdkMode = "prefer_on_device" | "only_on_device" | "only_in_cloud" | "prefer_in_cloud";
+
+const MODE_KEY = {
+  prefer_on_device: "PREFER_ON_DEVICE",
+  only_on_device: "ONLY_ON_DEVICE",
+  only_in_cloud: "ONLY_IN_CLOUD",
+  prefer_in_cloud: "PREFER_IN_CLOUD",
+} as const;
+
+export const modeFromPreference = (p: AnalyseOptions["preference"]): SdkMode =>
+  p === "cloud_only" ? "only_in_cloud" : "prefer_on_device";
+
+const usesDevice = (m: SdkMode) => m !== "only_in_cloud";
+
+const models = new Map<SdkMode, Promise<GenerativeModel>>();
+let appCheck: AppCheckInstance | null = null;
 
 function isLocalHost(): boolean {
   return ["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname ?? "");
 }
 
+/** Redacted, bounded description of an SDK error. Never includes keys or request URLs. */
+export function diagnose(e: unknown): string {
+  if (!(e instanceof Error)) return "non-Error thrown";
+  const anyE = e as Error & { code?: string; status?: number; customErrorData?: { status?: number } };
+  const status = anyE.status ?? anyE.customErrorData?.status;
+  const msg = e.message
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted-key]")
+    .replace(/https?:\/\/\S+/g, "[url]")
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "[redacted-id]")
+    .slice(0, 220);
+  return [e.name, anyE.code ? `code=${anyE.code}` : "", status ? `status=${status}` : "", msg].filter(Boolean).join(" | ");
+}
+
 /** Initialise Firebase, App Check and the hybrid model lazily, in the browser only. */
-async function getModel(preference: AnalyseOptions["preference"]): Promise<GenerativeModel> {
+async function getModel(mode: SdkMode): Promise<GenerativeModel> {
   if (typeof window === "undefined") {
     throw new InferenceError("PROVIDER_ERROR", "AI analysis runs in your browser, not on the server.");
   }
-  if (modelPromise && modelPreference === preference) return (await modelPromise).model;
+  const cached = models.get(mode);
+  if (cached) return cached;
 
   const cfg = readConfig();
   if (!cfg.firebase) {
@@ -41,9 +71,8 @@ async function getModel(preference: AnalyseOptions["preference"]): Promise<Gener
     );
   }
 
-  modelPreference = preference;
-  modelPromise = (async () => {
-    const [{ getApps, initializeApp }, { initializeAppCheck, ReCaptchaEnterpriseProvider }, ai] = await Promise.all([
+  const created = (async () => {
+    const [{ getApps, initializeApp }, appCheckSdk, ai] = await Promise.all([
       import("firebase/app"),
       import("firebase/app-check"),
       import("firebase/ai"),
@@ -51,12 +80,12 @@ async function getModel(preference: AnalyseOptions["preference"]): Promise<Gener
     const app = getApps()[0] ?? initializeApp(cfg.firebase!);
 
     if (process.env.NODE_ENV !== "production" && cfg.appCheck.kind === "debug" && isLocalHost()) {
-      // Debug provider: Firebase prints a token in the console to register under App Check > Manage debug tokens.
+      // Debug provider: the SDK prints a token in the console to register under App Check > Manage debug tokens.
       (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
     }
     if (!(globalThis as { __abAppCheck?: boolean }).__abAppCheck) {
-      initializeAppCheck(app, {
-        provider: new ReCaptchaEnterpriseProvider(
+      appCheck = appCheckSdk.initializeAppCheck(app, {
+        provider: new appCheckSdk.ReCaptchaEnterpriseProvider(
           cfg.appCheck.kind === "recaptcha-enterprise" ? cfg.appCheck.siteKey : "debug-placeholder-unused",
         ),
         isTokenAutoRefreshEnabled: true,
@@ -65,8 +94,8 @@ async function getModel(preference: AnalyseOptions["preference"]): Promise<Gener
     }
 
     const aiInstance = ai.getAI(app, { backend: new ai.GoogleAIBackend() });
-    const model = ai.getGenerativeModel(aiInstance, {
-      mode: preference === "cloud_only" ? ai.InferenceMode.ONLY_IN_CLOUD : ai.InferenceMode.PREFER_ON_DEVICE,
+    return ai.getGenerativeModel(aiInstance, {
+      mode: ai.InferenceMode[MODE_KEY[mode]],
       onDeviceParams: {
         createOptions: {
           expectedInputs: [{ type: "text", languages: ["en"] }],
@@ -84,42 +113,67 @@ async function getModel(preference: AnalyseOptions["preference"]): Promise<Gener
         },
       },
     });
-    return { model, preference };
   })();
+  models.set(mode, created);
   try {
-    return (await modelPromise).model;
+    return await created;
   } catch (e) {
-    modelPromise = null;
-    modelPreference = null;
+    models.delete(mode);
     throw mapError(e);
   }
 }
 
-/** Download/initialise Chrome's on-device model. Must be called from a user gesture. */
-export async function prepareDeviceModel(onProgress: (fraction: number) => void): Promise<void> {
-  const model = await getModel("prefer_on_device");
+/**
+ * Initialise Chrome's on-device model (downloading it first if needed).
+ * MUST be called from a user gesture (click or key press). The SDK falls back to the cloud for
+ * PREFER_ON_DEVICE requests made before the device model is ready, so call this before analysing.
+ */
+export async function prepareDeviceModel(
+  onProgress: (fraction: number) => void,
+  mode: SdkMode = "prefer_on_device",
+): Promise<void> {
+  if (!usesDevice(mode)) return;
+  const model = await getModel(mode);
   try {
     await model.initializeDeviceModel(onProgress);
   } catch (e) {
     throw new InferenceError(
       "DEVICE_UNAVAILABLE",
       "The on-device model could not be prepared on this computer. Analysis will use the cloud instead.",
-      { cause: e },
+      { cause: e, diagnostic: diagnose(e) },
     );
+  }
+}
+
+/**
+ * DEV PROBE ONLY. Initialises App Check and requests a token so that, with the debug provider on localhost,
+ * the SDK prints the debug token for the OWNER to register. Never call this from product code.
+ */
+export async function primeAppCheck(): Promise<{ ok: boolean; diagnostic?: string }> {
+  if (process.env.NODE_ENV === "production") return { ok: false, diagnostic: "disabled in production builds" };
+  await getModel("only_in_cloud");
+  try {
+    const { getToken } = await import("firebase/app-check");
+    if (!appCheck) return { ok: false, diagnostic: "App Check not initialised" };
+    await getToken(appCheck, false);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, diagnostic: diagnose(e) };
   }
 }
 
 function mapError(e: unknown): InferenceError {
   if (e instanceof InferenceError) return e;
+  const diagnostic = diagnose(e);
   const msg = e instanceof Error ? `${e.name} ${e.message}` : String(e);
   if (typeof navigator !== "undefined" && navigator.onLine === false)
-    return new InferenceError("OFFLINE", "You appear to be offline. Cloud analysis needs a connection; nothing was sent.", { cause: e });
-  if (/abort/i.test(msg)) return new InferenceError("CANCELLED", "The analysis was cancelled.", { cause: e });
+    return new InferenceError("OFFLINE", "You appear to be offline. Cloud analysis needs a connection; nothing was sent.", { cause: e, diagnostic });
+  if (/abort/i.test(msg)) return new InferenceError("CANCELLED", "The analysis was cancelled.", { cause: e, diagnostic });
   if (/app.?check|appcheck|attestation|recaptcha/i.test(msg))
-    return new InferenceError("APP_CHECK_REJECTED", "The AI service rejected this app's App Check token, so no analysis was produced.", { cause: e });
+    return new InferenceError("APP_CHECK_REJECTED", "The AI service rejected this app's App Check token, so no analysis was produced.", { cause: e, diagnostic });
   if (/429|quota|rate|resource.?exhausted/i.test(msg))
-    return new InferenceError("QUOTA", "The AI service is busy or its free quota is used up. Try again later.", { cause: e });
-  return new InferenceError("PROVIDER_ERROR", "The AI service could not complete the analysis. No checklist was produced.", { cause: e });
+    return new InferenceError("QUOTA", "The AI service is busy or its free quota is used up. Try again later.", { cause: e, diagnostic });
+  return new InferenceError("PROVIDER_ERROR", "The AI service could not complete the analysis. No checklist was produced.", { cause: e, diagnostic });
 }
 
 function abortable<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {
@@ -131,36 +185,44 @@ function abortable<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
-export const firebaseHybridProvider: InferenceProvider = {
-  id: "firebase-hybrid",
-  async analyse(notice, { signal, preference }): Promise<AnalyseOutcome> {
-    const model = await getModel(preference);
-    const started = performance.now();
-    const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-    try {
-      const result = await abortable(
-        model.generateContent(
-          // On-device (single-turn) has no systemInstruction channel, so the rules travel in the prompt too.
-          `${SYSTEM_INSTRUCTION}\n\n${buildUserPrompt(notice)}`,
-          { timeout: REQUEST_TIMEOUT_MS },
-        ),
-        AbortSignal.any([signal, timeoutSignal]),
-      );
-      const source = result.response.inferenceSource;
-      // The origin is whatever the SDK reports. If it reports nothing we cannot claim either.
-      let origin: InferenceOrigin;
-      if (source === "on_device") origin = "on_device";
-      else if (source === "in_cloud") origin = "in_cloud";
-      else
-        throw new InferenceError(
-          "PROVIDER_ERROR",
-          "The AI service did not report where the analysis ran, so the result was discarded rather than mislabelled.",
+/** Provider for a fixed SDK mode, or (no argument) the mode derived from the user's preference. */
+export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
+  return {
+    id: "firebase-hybrid",
+    async analyse(notice, { signal, preference }): Promise<AnalyseOutcome> {
+      const model = await getModel(fixedMode ?? modeFromPreference(preference));
+      const started = performance.now();
+      const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+      try {
+        const result = await abortable(
+          model.generateContent(
+            // On-device (single-turn) has no systemInstruction channel, so the rules travel in the prompt too.
+            `${SYSTEM_INSTRUCTION}\n\n${buildUserPrompt(notice)}`,
+            { timeout: REQUEST_TIMEOUT_MS },
+          ),
+          AbortSignal.any([signal, timeoutSignal]),
         );
-      return { rawText: result.response.text(), origin, latencyMs: Math.round(performance.now() - started) };
-    } catch (e) {
-      if (timeoutSignal.aborted && !signal.aborted)
-        throw new InferenceError("TIMEOUT", "The analysis took too long and was stopped. Try again or use a shorter notice.", { cause: e });
-      throw mapError(e);
-    }
-  },
-};
+        const source = result.response.inferenceSource;
+        // The origin is whatever the SDK reports. If it reports nothing we cannot claim either.
+        let origin: InferenceOrigin;
+        if (source === "on_device") origin = "on_device";
+        else if (source === "in_cloud") origin = "in_cloud";
+        else
+          throw new InferenceError(
+            "PROVIDER_ERROR",
+            "The AI service did not report where the analysis ran, so the result was discarded rather than mislabelled.",
+          );
+        return { rawText: result.response.text(), origin, latencyMs: Math.round(performance.now() - started) };
+      } catch (e) {
+        if (timeoutSignal.aborted && !signal.aborted)
+          throw new InferenceError("TIMEOUT", "The analysis took too long and was stopped. Try again or use a shorter notice.", {
+            cause: e,
+            diagnostic: diagnose(e),
+          });
+        throw mapError(e);
+      }
+    },
+  };
+}
+
+export const firebaseHybridProvider: InferenceProvider = createFirebaseProvider();

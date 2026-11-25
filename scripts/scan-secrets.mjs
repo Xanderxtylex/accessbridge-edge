@@ -12,12 +12,14 @@ const rules = [
   // only READS this global, so its bare name is not a finding. Build output only, source maps excluded.
   { name: "debug mode enabled in production build", re: /FIREBASE_APPCHECK_DEBUG_TOKEN\s*=\s*(true|!0)/g, scope: "build-code" },
   { name: "NEXT_PUBLIC debug flag value inlined in build", re: /NEXT_PUBLIC_APPCHECK_DEBUG["']?\s*[=:]\s*["']?1/g, scope: "build-code" },
+  { name: "dev probe present in production build", re: /ACCESSBRIDGE_DEV_PROBE/g, scope: "build-code" },
   { name: "gemini/google server api key env name", re: /(GEMINI_API_KEY|GOOGLE_API_KEY|GOOGLE_GENERATIVE_AI_API_KEY)\s*[=:]\s*["']?[A-Za-z0-9_-]{20,}/g },
   { name: "private key block", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
   { name: "service-account json", re: /"type":\s*"service_account"/g },
 ];
 
-// The PUBLIC Firebase web key (NEXT_PUBLIC_FIREBASE_API_KEY) is allowed in the CLIENT BUNDLE only.
+// The PUBLIC Firebase web key (NEXT_PUBLIC_FIREBASE_API_KEY) is allowed anywhere in the BUILD OUTPUT
+// (Next.js inlines NEXT_PUBLIC_* into client AND server-rendered chunks) but never in git history.
 function publicWebKey() {
   if (process.env.NEXT_PUBLIC_FIREBASE_API_KEY) return process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   try {
@@ -64,6 +66,7 @@ if (mode === "selftest") {
     "app-check-debug-token VALUE": `self.FIREBASE_APPCHECK_DEBUG_TOKEN = "${FAKE_UUID}"`,
     "debug mode enabled in production build": "self.FIREBASE_APPCHECK_DEBUG_TOKEN=!0",
     "NEXT_PUBLIC debug flag value inlined in build": 'NEXT_PUBLIC_APPCHECK_DEBUG:"1"',
+    "dev probe present in production build": "data-testid=ACCESSBRIDGE_DEV_PROBE",
     "gemini/google server api key env name": "GEMINI_API_KEY=" + "a".repeat(30),
     "private key block": "-----BEGIN " + "PRIVATE KEY-----", // built at runtime: no literal in source
     "service-account json": '{"type": "service' + '_account"}', // built at runtime: no literal in source
@@ -86,7 +89,7 @@ if (mode === "all" || mode === "build") {
   for (const f of walk(".next")) {
     scannedFiles++;
     const norm = f.split(path.sep).join("/");
-    scanText(`build:${norm}`, fs.readFileSync(f, "utf8"), { allowPublicKey: norm.includes(".next/static/"), buildCode: !f.endsWith(".map") });
+    scanText(`build:${norm}`, fs.readFileSync(f, "utf8"), { allowPublicKey: true, buildCode: !f.endsWith(".map") });
   }
 }
 let commits = 0;
