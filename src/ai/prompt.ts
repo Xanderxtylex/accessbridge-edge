@@ -5,7 +5,7 @@ Rules:
 - For every task, "quote" must be copied VERBATIM from the notice (an exact sentence or clause). Never paraphrase the quote.
 - Use only dates, amounts, links and e-mail addresses that appear in the notice. Never invent or calculate new ones.
 - "dates" and "amounts" list values exactly as written in the quote; use [] if none.
-- "deadline": "stated" if the quote contains a date for the step; "not_stated" if the step has a deadline but the notice gives no date; otherwise "not_applicable".
+- "deadline": "stated" if the quote contains a date for the step. Use "not_stated" ONLY when the quote itself refers to a deadline, closing time or a date to be announced but gives no date. In every other case, including steps that simply have no date, use "not_applicable".
 - "mandatory": true only if the notice says the step is required/must/compulsory.
 - Include every fee, amount, mandatory requirement, condition and exemption. Do not omit any.
 - If notice statements conflict, include both as separate tasks; do not choose one.

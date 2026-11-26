@@ -2,14 +2,14 @@
 
 Exact rule sentences, URL and access time: `rules-excerpt.md`. **Submission closes 30 Nov 2026, 2:00 PM PT (= 23:00 WAT).** Internal target 29 Nov. Status here follows the evidence register; nothing below is submitted.
 
-## Current GO / NO-GO for the "hybrid" claim: **NO-GO until live evidence exists**
-Blocked on the owner's Firebase configuration (`.env.local` has no `NEXT_PUBLIC_FIREBASE_*` values yet). Feasibility of the on-device path on this PC is shown (`evidence/01-hardware-feasibility.md`); the Firebase AI Logic calls themselves (on_device and in_cloud) have **not** been run. Cloud-only must never be presented as hybrid.
+## Current status of the "hybrid" claim: **works on localhost; NOT yet demonstrated on the deployed origin**
+Both Firebase AI Logic paths ran live on 2026-11-26 in desktop Chrome 157 (`evidence/03-live-hybrid-results.md`): `on_device` and `in_cloud` were each reported by the SDK, and the UI badge follows the SDK. Honest caveats for the video and text: the on-device model returned only 1 of 7 steps (the checker flags the rest as possibly left out); cloud output varies between runs; the deployed origin, the production App Check provider and the "Gemini Nano 4" wording remain unverified. Cloud-only must never be presented as hybrid.
 
 ## Compliance matrix
 | Requirement (official) | Status | Evidence / action |
 |---|---|---|
-| Gen AI app using Firebase AI Logic | Implemented; **not yet run live** | `src/ai/firebase.ts`; adapter tested with a mocked SDK only (`tests/unit/firebase-adapter.test.ts`) |
-| Web (Chrome) entry integrating Gemini Nano via Firebase AI Logic | Implemented; **not demonstrated** | Chrome's on-device model is `available` on this PC and runs via the Prompt API directly; Firebase path pending config. Rules say "Gemini Nano 4"; Chrome's manifest says `v3Nano` — **ask organisers** (see rules-excerpt.md) |
+| Gen AI app using Firebase AI Logic | Run live on localhost (cloud and on-device); **deployed origin untested** | `src/ai/firebase.ts`; adapter tested with a mocked SDK only (`tests/unit/firebase-adapter.test.ts`) |
+| Web (Chrome) entry integrating Gemini Nano via Firebase AI Logic | On-device path ran through Firebase on localhost (`inferenceSource` = on_device); **not yet on the deployed origin** | Chrome's on-device model is `available` on this PC and runs via the Prompt API directly; Firebase path pending config. Rules say "Gemini Nano 4"; Chrome's manifest says `v3Nano` — **ask organisers** (see rules-excerpt.md) |
 | App Check required (debug tokens accepted) | Implemented (reCAPTCHA Enterprise for deployed builds; debug provider local-only, impossible in production builds); **not configured** | `src/ai/config.ts`, `docs/security.md`; app makes no AI call without it |
 | Public repo on GitHub/GitLab with detectable OSS licence | `LICENSE` (Apache-2.0) committed; **repo not public** (needs owner approval) | |
 | Repo shows Firebase AI Logic called at runtime | Yes in code | `src/ai/firebase.ts` |
@@ -37,11 +37,11 @@ Judging (equal weight, 1–5): Technological Implementation (effective use of hy
 |---|---|---|
 | 0:00 | One-sentence problem; show Sample 1 notice | ✔ |
 | 0:20 | Device panel: real `availability()` result; click "Prepare on-device model" if `downloadable` | ✔ UI; **needs Chrome desktop** |
-| 0:40 | Analyse with Live AI → result card shows the **actual** origin badge | **REQUIRES LIVE EVIDENCE (Firebase config)** |
+| 0:40 | Analyse with Live AI → result card shows the **actual** origin badge (on-device run shows the omission warnings) | ✔ localhost; deployed origin untested |
 | 1:10 | Keyboard-only: Tab to "Next step"; announced step, evidence, three tiers; read-aloud | ✔ |
 | 1:50 | Sample 2: flawed checklist → "may have been left out" warnings (fee, exemption) | ✔ |
 | 2:15 | Sample 3: notice aimed at the AI → refused step, warning banner | ✔ |
-| 2:30 | Cloud-only run + privacy note; state the fallback honestly | **REQUIRES LIVE EVIDENCE** |
+| 2:30 | Cloud-only run + privacy note; state the fallback honestly (warm up first: first cloud call took 30 s) | ✔ localhost; deployed origin untested |
 | 2:50 | Close: limitations (no user study yet, no manual screen-reader test) and repo link | ✔ |
 If live evidence is missing on recording day, do **not** show or imply it; either cut those beats or report NO-GO for the hybrid claim.
 

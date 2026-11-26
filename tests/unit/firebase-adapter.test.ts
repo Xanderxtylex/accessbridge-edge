@@ -234,3 +234,20 @@ describe("all four SDK modes and safe diagnostics", () => {
     expect(e.userMessage).not.toMatch(/403|token invalid/);
   });
 });
+
+describe("error classification is precise", () => {
+  it.each([
+    ["failed to generate content from the model", "PROVIDER_ERROR"],
+    ["the generation was moderated", "PROVIDER_ERROR"],
+    ["HTTP 429 Too Many Requests", "QUOTA"],
+    ["RESOURCE_EXHAUSTED: quota exceeded", "QUOTA"],
+    ["rate limit reached", "QUOTA"],
+  ])("%s → %s", async (message, code) => {
+    sdk.generate = async () => {
+      throw new Error(message);
+    };
+    const { firebaseHybridProvider } = await load();
+    const e = await firebaseHybridProvider.analyse("n", opts()).catch((x) => x);
+    expect(e.code).toBe(code);
+  });
+});

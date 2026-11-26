@@ -229,6 +229,11 @@ export function AccessBridgeApp() {
         <div ref={errorRef} tabIndex={-1} role="alert" className="banner bad">
           <h2>The notice could not be turned into a checklist</h2>
           <p>{result.message}</p>
+          {process.env.NODE_ENV !== "production" && result.diagnostic && (
+            <p className="help" style={{ color: "inherit" }}>
+              Development builds only, technical detail (redacted): {result.diagnostic}
+            </p>
+          )}
           <p className="help" style={{ color: "inherit" }}>
             No checklist is shown. You can edit the notice and try again, or switch to the stored sample.
           </p>

@@ -171,7 +171,7 @@ function mapError(e: unknown): InferenceError {
   if (/abort/i.test(msg)) return new InferenceError("CANCELLED", "The analysis was cancelled.", { cause: e, diagnostic });
   if (/app.?check|appcheck|attestation|recaptcha/i.test(msg))
     return new InferenceError("APP_CHECK_REJECTED", "The AI service rejected this app's App Check token, so no analysis was produced.", { cause: e, diagnostic });
-  if (/429|quota|rate|resource.?exhausted/i.test(msg))
+  if (/\b429\b|quota|rate[ _-]?limit|resource.?exhausted|too many requests/i.test(msg))
     return new InferenceError("QUOTA", "The AI service is busy or its free quota is used up. Try again later.", { cause: e, diagnostic });
   return new InferenceError("PROVIDER_ERROR", "The AI service could not complete the analysis. No checklist was produced.", { cause: e, diagnostic });
 }

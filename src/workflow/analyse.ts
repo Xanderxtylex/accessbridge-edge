@@ -19,7 +19,7 @@ export type AnalysisResult =
       origin: InferenceOrigin;
       latencyMs: number;
     }
-  | { ok: false; stage: AnalysisStage; code: string; message: string };
+  | { ok: false; stage: AnalysisStage; code: string; message: string; diagnostic?: string };
 
 /**
  * notice → validate → AI proposal → schema check → deterministic verification.
@@ -37,7 +37,8 @@ export async function analyseNotice(
   try {
     outcome = await provider.analyse(v.text, options);
   } catch (e) {
-    if (e instanceof InferenceError) return { ok: false, stage: "inference", code: e.code, message: e.userMessage };
+    if (e instanceof InferenceError)
+      return { ok: false, stage: "inference", code: e.code, message: e.userMessage, diagnostic: e.diagnostic };
     return { ok: false, stage: "inference", code: "PROVIDER_ERROR", message: "The analysis could not be completed. No checklist was produced." };
   }
 

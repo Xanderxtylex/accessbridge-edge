@@ -14,11 +14,12 @@ Status scale: Planned → Implemented → Locally Tested → Integration Tested 
 | UI: entry, checklist, walkthrough, progress, display settings, samples 1–3 | Locally Tested (production build) | E2 | R2 |
 | Automated axe scans (normal + high contrast) | Locally Tested, automated only | E2 | R2 |
 | Firebase adapter: origin from `inferenceSource`, failure mapping, fallback honesty | Locally Tested **with mocked SDK only** | E2 (mock) | R1 |
-| Firebase AI Logic **live** call, `on_device` path | **Implemented, not run** | E1 | blocked: no Firebase config |
-| Firebase AI Logic **live** call, `in_cloud` path | **Implemented, not run** | E1 | blocked: no Firebase config |
+| Firebase AI Logic **live** call, `on_device` path (localhost, debug App Check) | **Integration Tested on localhost** (manual live runs; model returned 1 of 7 steps) | E2 | `docs/submission/evidence/03-live-hybrid-results.md` (R9) |
+| Firebase AI Logic **live** call, `in_cloud` path (localhost, debug App Check) | **Integration Tested on localhost**; results vary run to run | E2 | same (R9); network record: POST generateContent → 200 |
 | Chrome built-in model available + generating on this PC (direct Prompt API) | Observed once, manual | E2 (manual, not automated) | R5, `evidence/01-hardware-feasibility.md` |
-| `initializeDeviceModel()` from a user click | Implemented (button), not run live | E1 | `src/ai/firebase.ts`, `AccessBridgeApp.tsx` |
-| App Check (reCAPTCHA for deployed builds) | Implemented, **not configured, not exercised** | E1 | blocked |
+| `initializeDeviceModel()` from a user click | Run live from real clicks (probe buttons and the Analyse click) | E2 | R9 |
+| App Check, debug provider on localhost | Locally Tested live (token obtained; unregistered token correctly 403; registered token accepted) | E2 | 02/03 evidence docs |
+| App Check, reCAPTCHA Enterprise on the deployed origin | **Configured in console by owner; NOT exercised from the deployed origin** | E1 | pending preview/prod deploy with env vars |
 | Debug provider cannot exist in production builds; no secret in build or git history | Locally Tested | E2 | R3 |
 | Production dependency audit | Resolved (0 findings via override); override not exercised at runtime | E2 | R4, `docs/security.md` |
 | Deployment (Vercel) | Sample-only build deployed; smoke tests passed against it; **target is production, not preview — owner decision pending**; stale vs current code; live AI not configured there | E3 for the sample-only build only | R6 |
@@ -32,7 +33,7 @@ Status scale: Planned → Implemented → Locally Tested → Integration Tested 
 - Progress is in memory only (by design).
 
 ## External blockers (owner)
-1. Firebase project (Gemini Developer API backend), web config in `.env.local`, App Check reCAPTCHA Enterprise key, Google Cloud API-key referrer restriction.
+1. ~~Firebase project and local config~~ done (2026-11-26). Still open: Vercel environment variables for the deployed build, API-key referrer restriction, App Check domain list vs the actual deployed domain (see EVIDENCE_REGISTER R10).
 2. chrome://on-device-internals screenshot (the browser tool cannot open chrome:// pages).
 3. Public GitHub repo creation (approval) and confirmation of the Apache-2.0 choice.
 4. Decision on the existing production-target sample-only deployment (keep / remove).

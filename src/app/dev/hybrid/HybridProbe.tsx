@@ -33,6 +33,10 @@ interface ProbeRow {
   planStatus?: string;
   counts?: unknown;
   taskCount?: number;
+  followUps?: number;
+  omissions?: number;
+  conflicts?: number;
+  issueCodes?: string[];
 }
 
 declare global {
@@ -93,6 +97,10 @@ export function HybridProbe() {
           row.planStatus = plan.status;
           row.counts = plan.counts;
           row.taskCount = plan.tasks.length;
+          row.followUps = plan.followUps.length;
+          row.omissions = plan.omissions.length;
+          row.conflicts = plan.conflicts.length;
+          row.issueCodes = plan.tasks.flatMap((t) => t.evidence.issues.map((i) => i.code));
         }
       } catch (e) {
         row.errorCode = e instanceof InferenceError ? e.code : "UNKNOWN";
