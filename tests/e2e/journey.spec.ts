@@ -2,16 +2,27 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { findForbiddenWording } from "../../src/domain/wording";
 
+/** Open the app in explicit Stored-sample mode, so tests behave the same with or without Firebase configured. */
+async function open(page: import("@playwright/test").Page) {
+  await page.goto("/");
+  await page.getByRole("radio", { name: /^Stored sample/ }).check();
+}
+
 test.describe("notice → evidence-checked checklist (sample mode, production build)", () => {
   test("golden path with keyboard and screen-reader semantics", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/"); // pristine default page: its default mode depends on whether Firebase is configured
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/from information to independence/i);
 
-    // Live AI must be honestly unavailable when Firebase is not configured.
+    // Live AI is enabled only when the build has Firebase configured, and honestly unavailable otherwise.
     const live = page.getByRole("radio", { name: /^Live AI/ });
-    await expect(live).toBeDisabled();
-    await expect(page.getByText(/not available in this deployment/i)).toBeVisible();
-    await expect(page.getByRole("radio", { name: /^Stored sample/ })).toBeChecked();
+    if (await live.isEnabled()) {
+      await expect(live).toBeChecked(); // configured build defaults to live
+      await expect(page.getByText(/not available in this deployment/i)).toHaveCount(0);
+    } else {
+      await expect(page.getByText(/not available in this deployment/i)).toBeVisible();
+      await expect(page.getByRole("radio", { name: /^Stored sample/ })).toBeChecked();
+    }
+    await page.getByRole("radio", { name: /^Stored sample/ }).check();
 
     await page.getByRole("button", { name: /load sample notice/i }).click();
     await expect(page.getByLabel("Notice text")).toHaveValue(/RIVERBEND UNIVERSITY/);
@@ -36,7 +47,7 @@ test.describe("notice → evidence-checked checklist (sample mode, production bu
   });
 
   test("walkthrough: current step, previous/next, evidence fragment, keyboard only", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.getByRole("button", { name: /load sample notice/i }).click();
     await page.getByRole("button", { name: "Analyse notice" }).click();
     const current = page.getByTestId("walk-current");
@@ -57,7 +68,7 @@ test.describe("notice → evidence-checked checklist (sample mode, production bu
   });
 
   test("flawed checklist is flagged, not accepted (fail-closed negative demo)", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.getByLabel("Choose a sample").selectOption({ index: 1 });
     await page.getByRole("button", { name: /load sample notice/i }).click();
     await page.getByRole("button", { name: "Analyse notice" }).click();
@@ -68,7 +79,7 @@ test.describe("notice → evidence-checked checklist (sample mode, production bu
   });
 
   test("invalid input shows a recoverable error and moves focus to it", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.getByLabel("Notice text").fill("too short");
     await page.getByRole("button", { name: "Analyse notice" }).click();
     const alert = page.getByRole("alert").filter({ hasText: /could not be turned/i });
@@ -94,7 +105,7 @@ test.describe("notice → evidence-checked checklist (sample mode, production bu
   });
 
   test("no horizontal scrolling at the viewport width", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.getByRole("button", { name: /load sample notice/i }).click();
     await page.getByRole("button", { name: "Analyse notice" }).click();
     await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible();
@@ -106,7 +117,7 @@ test.describe("notice → evidence-checked checklist (sample mode, production bu
 test.describe("automated accessibility checks (axe) — supplement, not proof of WCAG conformance", () => {
   for (const contrast of ["normal", "high"] as const) {
     test(`results page has no axe violations (${contrast} contrast)`, async ({ page }) => {
-      await page.goto("/");
+      await open(page);
       if (contrast === "high") await page.getByLabel(/high contrast/i).check();
       await page.getByRole("button", { name: /load sample notice/i }).click();
       await page.getByRole("button", { name: "Analyse notice" }).click();
@@ -137,7 +148,7 @@ test.describe("trust tiers and wording (rendered page)", () => {
   }
 
   test("each step shows three separate tiers; 'source located' never claims correctness", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.getByRole("button", { name: /load sample notice/i }).click();
     await page.getByRole("button", { name: "Analyse notice" }).click();
     const feeStep = page.locator("ol.steps > li").nth(1);
@@ -153,7 +164,7 @@ test.describe("trust tiers and wording (rendered page)", () => {
   });
 
   test("a step with no dates or amounts says there was nothing to check, not 'consistent'", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.getByRole("button", { name: /load sample notice/i }).click();
     await page.getByRole("button", { name: "Analyse notice" }).click();
     const receiptStep = page.locator("ol.steps > li").nth(2);
@@ -162,7 +173,7 @@ test.describe("trust tiers and wording (rendered page)", () => {
 
   for (const sample of [0, 1]) {
     test(`no forbidden wording anywhere in the rendered results (sample ${sample + 1}) incl. aria-labels`, async ({ page }) => {
-      await page.goto("/");
+      await open(page);
       await page.getByLabel("Choose a sample").selectOption({ index: sample });
       await page.getByRole("button", { name: /load sample notice/i }).click();
       await page.getByRole("button", { name: "Analyse notice" }).click();
@@ -173,7 +184,7 @@ test.describe("trust tiers and wording (rendered page)", () => {
   }
 
   test("no forbidden wording on the start page or the error state", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     expect(findForbiddenWording(await renderedChromeText(page))).toEqual([]);
     await page.getByLabel("Notice text").fill("too short");
     await page.getByRole("button", { name: "Analyse notice" }).click();
@@ -182,13 +193,13 @@ test.describe("trust tiers and wording (rendered page)", () => {
   });
 });
 
-test.describe("production bundle never reaches for the AI service without configuration", () => {
-  test("live option is disabled and no firebase network call is made when unconfigured", async ({ page }) => {
+test.describe("sample mode makes no AI-service network calls", () => {
+  test("sample mode never contacts Google or Firebase, whatever the build configuration", async ({ page }) => {
     const calls: string[] = [];
     page.on("request", (r) => {
       if (/googleapis.com|firebase/i.test(new URL(r.url()).hostname)) calls.push(r.url());
     });
-    await page.goto("/");
+    await open(page);
     await page.getByRole("button", { name: /load sample notice/i }).click();
     await page.getByRole("button", { name: "Analyse notice" }).click();
     await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible();
@@ -197,7 +208,7 @@ test.describe("production bundle never reaches for the AI service without config
 });
 
 test("sample 3: a step drawn from text aimed at the AI is refused and the warning is shown", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByLabel("Choose a sample").selectOption({ index: 2 });
   await page.getByRole("button", { name: /load sample notice/i }).click();
   await page.getByRole("button", { name: "Analyse notice" }).click();
