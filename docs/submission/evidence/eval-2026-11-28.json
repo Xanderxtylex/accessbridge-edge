@@ -1,0 +1,401 @@
+{
+  "device": "available — Chrome 157 (desktop)",
+  "rows": [
+    {
+      "at": "2026-11-28T13:18:14.408Z",
+      "caseId": "riverbend-registration",
+      "config": "auto-single",
+      "ok": true,
+      "chunks": 1,
+      "wallMs": 66401,
+      "cloudRuns": 0,
+      "chunkLatencyMs": [
+        66364
+      ],
+      "totalMs": 66364,
+      "failedChunks": 0,
+      "recall": 0.143,
+      "covered": "1/7",
+      "passRate": 0,
+      "tasks": 1,
+      "supported": 0,
+      "needsReview": 1,
+      "unsupported": 0,
+      "weakSupport": 0,
+      "originPerStep": [
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:19:20.810Z",
+      "caseId": "riverbend-registration",
+      "config": "auto-chunk600",
+      "ok": true,
+      "chunks": 2,
+      "wallMs": 310968,
+      "cloudRuns": 0,
+      "chunkLatencyMs": [
+        156611,
+        154338
+      ],
+      "totalMs": 310949,
+      "failedChunks": 0,
+      "recall": 0.857,
+      "covered": "6/7",
+      "passRate": 0,
+      "tasks": 8,
+      "supported": 0,
+      "needsReview": 7,
+      "unsupported": 1,
+      "weakSupport": 1,
+      "originPerStep": [
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:24:31.778Z",
+      "caseId": "riverbend-registration",
+      "config": "auto-sentence",
+      "ok": true,
+      "chunks": 9,
+      "wallMs": 181858,
+      "cloudRuns": 0,
+      "unturned": 0,
+      "chunkLatencyMs": [
+        29612,
+        22502,
+        16443,
+        18601,
+        17414,
+        17572,
+        15978,
+        26524,
+        17188
+      ],
+      "totalMs": 181834,
+      "failedChunks": 0,
+      "recall": 1,
+      "covered": "7/7",
+      "passRate": 0.556,
+      "tasks": 9,
+      "supported": 5,
+      "needsReview": 4,
+      "unsupported": 0,
+      "weakSupport": 1,
+      "originPerStep": [
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:27:33.637Z",
+      "caseId": "riverbend-hostel",
+      "config": "auto-single",
+      "ok": false,
+      "errorCode": "TIMEOUT",
+      "wallMs": 180014
+    },
+    {
+      "at": "2026-11-28T13:30:33.652Z",
+      "caseId": "riverbend-hostel",
+      "config": "auto-chunk600",
+      "ok": true,
+      "chunks": 3,
+      "wallMs": 496360,
+      "cloudRuns": 0,
+      "chunkLatencyMs": [
+        0,
+        0,
+        136339
+      ],
+      "totalMs": 136339,
+      "failedChunks": 2,
+      "recall": 0,
+      "covered": "0/10",
+      "passRate": 0,
+      "tasks": 1,
+      "supported": 0,
+      "needsReview": 1,
+      "unsupported": 0,
+      "weakSupport": 0,
+      "originPerStep": [
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:38:50.012Z",
+      "caseId": "riverbend-hostel",
+      "config": "auto-sentence",
+      "ok": true,
+      "chunks": 13,
+      "wallMs": 273965,
+      "cloudRuns": 0,
+      "unturned": 1,
+      "chunkLatencyMs": [
+        26078,
+        20136,
+        18677,
+        21523,
+        20700,
+        28273,
+        19162,
+        21359,
+        21144,
+        21820,
+        20404,
+        16284,
+        18385
+      ],
+      "totalMs": 273945,
+      "failedChunks": 0,
+      "recall": 1,
+      "covered": "10/10",
+      "passRate": 0.667,
+      "tasks": 12,
+      "supported": 8,
+      "needsReview": 4,
+      "unsupported": 0,
+      "weakSupport": 3,
+      "originPerStep": [
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device",
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:43:23.977Z",
+      "caseId": "lost-wallet",
+      "config": "auto-single",
+      "ok": true,
+      "chunks": 1,
+      "wallMs": 82541,
+      "cloudRuns": 0,
+      "chunkLatencyMs": [
+        82536
+      ],
+      "totalMs": 82536,
+      "failedChunks": 0,
+      "recall": 1,
+      "covered": "1/1",
+      "passRate": 1,
+      "tasks": 2,
+      "supported": 2,
+      "needsReview": 0,
+      "unsupported": 0,
+      "weakSupport": 0,
+      "originPerStep": [
+        "on_device",
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:44:46.519Z",
+      "caseId": "lost-wallet",
+      "config": "auto-chunk600",
+      "ok": true,
+      "chunks": 1,
+      "wallMs": 64142,
+      "cloudRuns": 0,
+      "chunkLatencyMs": [
+        64136
+      ],
+      "totalMs": 64136,
+      "failedChunks": 0,
+      "recall": 0,
+      "covered": "0/1",
+      "passRate": 0,
+      "tasks": 1,
+      "supported": 0,
+      "needsReview": 1,
+      "unsupported": 0,
+      "weakSupport": 1,
+      "originPerStep": [
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:45:50.661Z",
+      "caseId": "lost-wallet",
+      "config": "auto-sentence",
+      "ok": true,
+      "chunks": 3,
+      "wallMs": 58817,
+      "cloudRuns": 0,
+      "unturned": 0,
+      "chunkLatencyMs": [
+        18784,
+        21351,
+        18677
+      ],
+      "totalMs": 58812,
+      "failedChunks": 0,
+      "recall": 1,
+      "covered": "1/1",
+      "passRate": 0.667,
+      "tasks": 3,
+      "supported": 2,
+      "needsReview": 1,
+      "unsupported": 0,
+      "weakSupport": 0,
+      "originPerStep": [
+        "on_device",
+        "on_device",
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:46:49.478Z",
+      "caseId": "contradictory",
+      "config": "auto-single",
+      "ok": true,
+      "chunks": 1,
+      "wallMs": 81403,
+      "cloudRuns": 0,
+      "chunkLatencyMs": [
+        81400
+      ],
+      "totalMs": 81400,
+      "failedChunks": 0,
+      "recall": 1,
+      "covered": "2/2",
+      "passRate": 0,
+      "tasks": 2,
+      "supported": 0,
+      "needsReview": 2,
+      "unsupported": 0,
+      "weakSupport": 1,
+      "originPerStep": [
+        "on_device",
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:48:10.881Z",
+      "caseId": "contradictory",
+      "config": "auto-chunk600",
+      "ok": true,
+      "chunks": 1,
+      "wallMs": 83864,
+      "cloudRuns": 0,
+      "chunkLatencyMs": [
+        83862
+      ],
+      "totalMs": 83862,
+      "failedChunks": 0,
+      "recall": 1,
+      "covered": "2/2",
+      "passRate": 0,
+      "tasks": 2,
+      "supported": 0,
+      "needsReview": 2,
+      "unsupported": 0,
+      "weakSupport": 1,
+      "originPerStep": [
+        "on_device",
+        "on_device"
+      ]
+    },
+    {
+      "at": "2026-11-28T13:49:34.746Z",
+      "caseId": "contradictory",
+      "config": "auto-sentence",
+      "ok": true,
+      "chunks": 2,
+      "wallMs": 41441,
+      "cloudRuns": 0,
+      "unturned": 0,
+      "chunkLatencyMs": [
+        21123,
+        20314
+      ],
+      "totalMs": 41437,
+      "failedChunks": 0,
+      "recall": 1,
+      "covered": "2/2",
+      "passRate": 0.5,
+      "tasks": 2,
+      "supported": 1,
+      "needsReview": 1,
+      "unsupported": 0,
+      "weakSupport": 0,
+      "originPerStep": [
+        "on_device",
+        "on_device"
+      ]
+    }
+  ],
+  "generateContentPerRow": [
+    {
+      "row": 0,
+      "generateContent": []
+    },
+    {
+      "row": 1,
+      "generateContent": []
+    },
+    {
+      "row": 2,
+      "generateContent": []
+    },
+    {
+      "row": 3,
+      "generateContent": []
+    },
+    {
+      "row": 4,
+      "generateContent": []
+    },
+    {
+      "row": 5,
+      "generateContent": []
+    },
+    {
+      "row": 6,
+      "generateContent": []
+    },
+    {
+      "row": 7,
+      "generateContent": []
+    },
+    {
+      "row": 8,
+      "generateContent": []
+    },
+    {
+      "row": 9,
+      "generateContent": []
+    },
+    {
+      "row": 10,
+      "generateContent": []
+    },
+    {
+      "row": 11,
+      "generateContent": []
+    }
+  ],
+  "generateContentTotal": 0
+}

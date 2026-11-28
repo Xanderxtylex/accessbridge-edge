@@ -10,7 +10,18 @@ Written Sat 28 Nov 2026, 14:07 WAT. A fresh session reads this first, then `CLAU
   - UI: an "On-device method" select (sentence / in parts); Results lists the unturned sentences.
   - Tests: `tests/unit/sentences.test.ts`. Every hand label of the 4 eval notices lies inside a candidate sentence.
   - `DEFAULT_DEVICE_METHOD` is provisionally `sentence`, pending eval B.
-- Owner cloud badge: the brief left it blank ("___"), so it is **not recorded yet**.
+- Owner cloud check recorded as **R18** in the evidence register (14:31 WAT, Cloud only, badge "In the cloud … · 6,329 ms").
+- **B. Eval done** (14:18–14:50 WAT, at `6019eba`). Results are in `docs/submission/evidence/05-on-device-eval.md` and `eval-2026-11-28.json`.
+  - Recall: sentence mode 20/20, chunk600 8/20, single 4/20 (with 1 timeout). Cloud requests: 0 in every run.
+  - **Default = sentence mode.**
+- **Owner additions (14:31), in progress:**
+  1. Multi-action sentences: up to 3 actions per sentence. Fixture `multi-action-same-quote.json` is written.
+  2. Relative dates: `src/core/relative.ts` and `tests/unit/relative.test.ts` are written, plus 3 fixtures. They still need wiring into `verify.ts` (`DATE_RELATIVE` warning, `RELATIVE_TO_EVENT` info that sets the condition) and into `facts.ts` (`relative_date` facts).
+- **Uncommitted, part of D:**
+  - `scripts/copy-assets.mjs` now copies only the LSTM `.wasm.js` cores.
+  - `scripts/js-budget.mjs` exists but is not yet wired in as `postbuild`.
+  - Still to do: remove `preloadOcr()` on page load (`AccessBridgeApp.tsx` ~line 102).
+- Limit hit 14:50 → resumed 22:11 WAT.
 
 ## Rules in force
 The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
