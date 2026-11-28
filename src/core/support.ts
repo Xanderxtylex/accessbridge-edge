@@ -102,6 +102,24 @@ export function quoteSupport(action: string, quote: string): SupportResult {
 }
 
 /* ------------------------------------------------------------------ */
+/* Negation polarity                                                    */
+/* ------------------------------------------------------------------ */
+
+// Negating or excluding words. Deadline idioms ("no later than") are not negations of the action.
+const NEGATION =
+  /\b(?:not|no|never|without|except|unless|excluded|exclude|excluding|exempt|exempted|exemption|cannot|can't|don't|doesn't|mustn't|isn't|aren't|won't|shouldn't|needn't)\b/;
+const NOT_A_NEGATION = /\b(?:no later than|not later than|no more than|not more than|no less than|not less than|without delay|no\.\s*\d)/g;
+
+export function isNegated(text: string): boolean {
+  return NEGATION.test(normalizeSimple(text).replace(NOT_A_NEGATION, " "));
+}
+
+/** True when exactly one of the step and its quote is negated ("pay" vs "do not pay", "exempt from paying"). */
+export function negationMismatch(action: string, quote: string): boolean {
+  return isNegated(action) !== isNegated(quote);
+}
+
+/* ------------------------------------------------------------------ */
 /* Conditions ("Applies if")                                            */
 /* ------------------------------------------------------------------ */
 

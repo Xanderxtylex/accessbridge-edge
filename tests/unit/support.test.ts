@@ -86,3 +86,15 @@ describe("follow-up relevance", () => {
     expect(isTaskRelevant("Where is the library?", tasks)).toBe(false);
   });
 });
+
+describe("negation polarity", () => {
+  it("flags either direction and ignores deadline idioms", async () => {
+    const { isNegated, negationMismatch } = await import("@/core/support");
+    expect(negationMismatch("Pay the fee", "Students on scholarship are exempt from paying the fee")).toBe(true);
+    expect(negationMismatch("Do not pay the fee", "All students must pay the fee")).toBe(true);
+    expect(negationMismatch("You must not bring phones", "Phones must not be brought into the hall")).toBe(false);
+    expect(negationMismatch("Pay without delay", "Pay the fee")).toBe(false);
+    expect(isNegated("Submit no later than 4 May 2026")).toBe(false);
+    expect(isNegated("Bring your ID card, unless you have a staff pass")).toBe(true);
+  });
+});

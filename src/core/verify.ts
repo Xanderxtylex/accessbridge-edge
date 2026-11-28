@@ -22,7 +22,7 @@ import {
   type VerifiedPlan,
   type VerifiedTask,
 } from "./schema";
-import { conditionFromSource, conditionalClauses, isTaskRelevant, quoteSupport } from "./support";
+import { conditionFromSource, conditionalClauses, isNegated, isTaskRelevant, negationMismatch, quoteSupport } from "./support";
 import { normalizeSimple, normalizeWithMap, toOriginalSpan } from "./text";
 
 /* ------------------------------------------------------------------ */
@@ -271,6 +271,18 @@ function verifyTask(
         "warning",
         `Quote may not support this step: the cited sentence does not mention ${sup.missing.length === 1 ? "a key word" : "most key words"} of the step. Read the sentence yourself before relying on this step.`,
       );
+    // Negation: "pay" vs "do not pay" / "exempt from paying" (either direction) needs the reader's judgement.
+    if (negationMismatch(task.action, quoteText)) {
+      support = "weak";
+      pushIssue(
+        issues,
+        "NEGATION_MISMATCH",
+        "warning",
+        isNegated(quoteText)
+          ? "Quote may not support this step: the cited sentence contains a negation or exception (such as “not”, “except” or “exempt”) that the step leaves out. Check whether this step applies to you."
+          : "Quote may not support this step: the step says not to do something, but the cited sentence has no such negation. Check the sentence yourself.",
+      );
+    }
 
     // Declared dates
     for (const d of task.dates) {

@@ -1,0 +1,41 @@
+{
+  "id": "negation-step-positive-quote-negative",
+  "synthetic": "SYNTHETIC. Lagoon City University is fictional. Negation regression fixture.",
+  "notice": "LAGOON CITY UNIVERSITY - BURSARY UNIT\nAll students must pay the registration fee of ₦25,000 at the bursary before they can register.\nStudents on full scholarship are exempt from paying the registration fee.",
+  "description": "Step says pay; its quote says scholarship students are exempt from paying. Must be Needs review.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "payment",
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Pay the registration fee",
+        "mandatory": true,
+        "quote": "Students on full scholarship are exempt from paying the registration fee."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "planStatus": "needs_review",
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "needs_review",
+        "sourceLocated": true,
+        "quoteSupport": "weak",
+        "condition": null,
+        "issueCodes": [
+          "NEGATION_MISMATCH"
+        ]
+      }
+    ],
+    "followUpsFromModel": 0,
+    "otherQuestions": 0
+  }
+}
