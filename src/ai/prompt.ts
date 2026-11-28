@@ -14,6 +14,9 @@ Rules:
 - If something a student needs in order to complete a task is missing from the notice, add it to "unknowns" as a question. Do not ask about background details that do not change what the student must do.
 - Keep "action" short, in plain language, in the order a student should do them ("order" starts at 1).`;
 
-export function buildUserPrompt(notice: string): string {
-  return `Extract the tasks from this notice.\n<notice>\n${notice}\n</notice>`;
+export function buildUserPrompt(notice: string, part?: { index: number; total: number }): string {
+  const intro = part
+    ? `This is part ${part.index} of ${part.total} of a longer notice. Extract the tasks stated in this part only.`
+    : "Extract the tasks from this notice.";
+  return `${intro}\n<notice>\n${notice}\n</notice>`;
 }

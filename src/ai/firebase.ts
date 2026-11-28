@@ -168,6 +168,8 @@ function mapError(e: unknown): InferenceError {
   const msg = e instanceof Error ? `${e.name} ${e.message}` : String(e);
   if (typeof navigator !== "undefined" && navigator.onLine === false)
     return new InferenceError("OFFLINE", "You appear to be offline. Cloud analysis needs a connection; nothing was sent.", { cause: e, diagnostic });
+  if (/failed to fetch|networkerror|network error|err_internet|err_network|load failed/i.test(msg))
+    return new InferenceError("NETWORK", "The connection to the AI service failed. Nothing was analysed.", { cause: e, diagnostic });
   if (/abort/i.test(msg)) return new InferenceError("CANCELLED", "The analysis was cancelled.", { cause: e, diagnostic });
   if (/app.?check|appcheck|attestation|recaptcha/i.test(msg))
     return new InferenceError("APP_CHECK_REJECTED", "The AI service rejected this app's App Check token, so no analysis was produced.", { cause: e, diagnostic });
@@ -189,7 +191,7 @@ function abortable<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {
 export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
   return {
     id: "firebase-hybrid",
-    async analyse(notice, { signal, preference }): Promise<AnalyseOutcome> {
+    async analyse(notice, { signal, preference, part }): Promise<AnalyseOutcome> {
       const model = await getModel(fixedMode ?? modeFromPreference(preference));
       const started = performance.now();
       const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
@@ -197,7 +199,7 @@ export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
         const result = await abortable(
           model.generateContent(
             // On-device (single-turn) has no systemInstruction channel, so the rules travel in the prompt too.
-            `${SYSTEM_INSTRUCTION}\n\n${buildUserPrompt(notice)}`,
+            `${SYSTEM_INSTRUCTION}\n\n${buildUserPrompt(notice, part)}`,
             { timeout: REQUEST_TIMEOUT_MS },
           ),
           AbortSignal.any([signal, timeoutSignal]),

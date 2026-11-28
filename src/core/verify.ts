@@ -388,6 +388,7 @@ function verifyTask(
   return {
     task: {
       id,
+      origin: null,
       tiers: { sourceLocated: span !== null, quoteSupport: support, consistency, valuesChecked },
       order: task.order,
       action: task.action,

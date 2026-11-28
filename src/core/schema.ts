@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Origin } from "./origin";
 
 /**
  * PROPOSAL — what an AI model may return. It is untrusted input.
@@ -129,6 +130,8 @@ export interface VerifiedTask {
   explanation: string;
   dates: string[];
   amounts: string[];
+  /** Where this step was produced, set by the workflow from the runtime result (never from model output). */
+  origin: Origin | null;
   tiers: { sourceLocated: boolean; quoteSupport: QuoteSupportTier; consistency: ConsistencyTier; valuesChecked: number };
   evidence: {
     status: EvidenceStatus;

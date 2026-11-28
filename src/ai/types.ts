@@ -1,5 +1,7 @@
+import type { Origin } from "@/core/origin";
+
 /** Where the answer actually came from. Reported from the runtime result, never from user preference. */
-export type InferenceOrigin = "on_device" | "in_cloud" | "sample";
+export type InferenceOrigin = Origin;
 
 export type InferencePreference = "prefer_on_device" | "cloud_only";
 
@@ -14,6 +16,10 @@ export interface AnalyseOutcome {
 export interface AnalyseOptions {
   signal: AbortSignal;
   preference: InferencePreference;
+  /** Set when the notice is processed in parts (chunked on-device extraction). */
+  part?: { index: number; total: number };
+  /** Progress callback: chunks done / total. */
+  onChunk?: (done: number, total: number) => void;
 }
 
 export interface InferenceProvider {
@@ -26,6 +32,7 @@ export type InferenceErrorCode =
   | "APP_CHECK_MISSING"
   | "APP_CHECK_REJECTED"
   | "OFFLINE"
+  | "NETWORK"
   | "TIMEOUT"
   | "CANCELLED"
   | "QUOTA"
@@ -49,8 +56,16 @@ export class InferenceError extends Error {
 }
 
 /** Honest, user-facing wording for each origin. */
-export function describeOrigin(origin: InferenceOrigin): { label: string; privacy: string } {
+export function describeOrigin(
+  origin: InferenceOrigin | "mixed",
+  counts?: { on_device: number; in_cloud: number },
+): { label: string; privacy: string } {
   switch (origin) {
+    case "mixed":
+      return {
+        label: `Mixed: ${counts?.on_device ?? 0} step(s) on this device, ${counts?.in_cloud ?? 0} step(s) in the cloud`,
+        privacy: "Part of your notice was processed on this device; the parts re-checked in the cloud were sent to Google's cloud AI service.",
+      };
     case "on_device":
       return {
         label: "On this device (Chrome's built-in model)",
