@@ -98,7 +98,9 @@ export type IssueCode =
   | "MANDATORY_MISMATCH"
   | "CONFLICT"
   | "FROM_INSTRUCTION_LIKE_TEXT"
-  | "DUPLICATE_ID";
+  | "DUPLICATE_ID"
+  | "QUOTE_MAY_NOT_SUPPORT"
+  | "CONDITION_DROPPED";
 
 export interface Issue {
   code: IssueCode;
@@ -114,6 +116,9 @@ export interface Issue {
  */
 export type ConsistencyTier = "consistent" | "inconsistent" | "nothing_to_check" | "not_checked";
 
+/** Lexical check that the quote is about this step (src/core/support.ts). Part of tier (a). */
+export type QuoteSupportTier = "matches" | "weak" | "not_judged" | "not_checked";
+
 export interface VerifiedTask {
   id: string;
   order: number;
@@ -124,7 +129,7 @@ export interface VerifiedTask {
   explanation: string;
   dates: string[];
   amounts: string[];
-  tiers: { sourceLocated: boolean; consistency: ConsistencyTier; valuesChecked: number };
+  tiers: { sourceLocated: boolean; quoteSupport: QuoteSupportTier; consistency: ConsistencyTier; valuesChecked: number };
   evidence: {
     status: EvidenceStatus;
     quote: string;
@@ -168,6 +173,8 @@ export interface VerifiedPlan {
   statusReason: string;
   tasks: VerifiedTask[];
   followUps: FollowUp[];
+  /** AI-raised questions that do not appear to bear on completing any step (shown separately, collapsed). */
+  otherQuestions: FollowUp[];
   conflicts: Conflict[];
   omissions: Omission[];
   injection: InjectionFinding[];
@@ -175,4 +182,4 @@ export interface VerifiedPlan {
   policyVersion: string;
 }
 
-export const POLICY_VERSION = "verify-1.0.0";
+export const POLICY_VERSION = "verify-1.1.0";

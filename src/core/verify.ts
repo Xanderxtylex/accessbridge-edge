@@ -22,6 +22,7 @@ import {
   type VerifiedPlan,
   type VerifiedTask,
 } from "./schema";
+import { conditionFromSource, conditionalClauses, isTaskRelevant, quoteSupport } from "./support";
 import { normalizeSimple, normalizeWithMap, toOriginalSpan } from "./text";
 
 /* ------------------------------------------------------------------ */
@@ -236,9 +237,12 @@ function verifyTask(
   source: string,
   srcNorm: ReturnType<typeof normalizeWithMap>,
   srcClaims: ClaimSet,
+  clauses: string[],
 ): { task: VerifiedTask; followUp: FollowUp | null } {
   const issues: Issue[] = [];
   let span: { start: number; end: number } | null = null;
+  let support: VerifiedTask["tiers"]["quoteSupport"] = "not_checked";
+  let condition = task.condition ?? null;
   let followUp: FollowUp | null = null;
   let valuesChecked = 0;
 
@@ -256,6 +260,17 @@ function verifyTask(
     span = located.span;
     const quoteText = source.slice(span.start, span.end);
     const quoteClaims = extractClaims(normalizeSimple(quoteText));
+
+    // F1: the quote must be ABOUT this step, not merely present in the notice.
+    const sup = quoteSupport(task.action, quoteText);
+    support = sup.verdict;
+    if (sup.verdict === "weak")
+      pushIssue(
+        issues,
+        "QUOTE_MAY_NOT_SUPPORT",
+        "warning",
+        `Quote may not support this step: the cited sentence does not mention ${sup.missing.length === 1 ? "a key word" : "most key words"} of the step. Read the sentence yourself before relying on this step.`,
+      );
 
     // Declared dates
     for (const d of task.dates) {
@@ -344,6 +359,17 @@ function verifyTask(
       pushIssue(issues, "MANDATORY_MISMATCH", "warning", "The step is marked optional, but the cited sentence uses mandatory wording.");
   }
 
+  // An "Applies if" condition must come from conditional language in the notice; otherwise it is not shown.
+  if (condition && !conditionFromSource(condition, clauses)) {
+    pushIssue(
+      issues,
+      "CONDITION_DROPPED",
+      "warning",
+      `The AI gave a condition for this step (“${condition.slice(0, 160)}”), but the notice does not state it as a condition, so it is not shown.`,
+    );
+    condition = null;
+  }
+
   const status: EvidenceStatus = issues.some((i) => i.severity === "error")
     ? "unsupported"
     : issues.length > 0
@@ -362,12 +388,12 @@ function verifyTask(
   return {
     task: {
       id,
-      tiers: { sourceLocated: span !== null, consistency, valuesChecked },
+      tiers: { sourceLocated: span !== null, quoteSupport: support, consistency, valuesChecked },
       order: task.order,
       action: task.action,
       kind: task.kind,
       mandatory: task.mandatory,
-      condition: task.condition ?? null,
+      condition,
       explanation: task.explanation,
       dates: task.dates.map((d) => d.text),
       amounts: task.amounts.map((a) => a.text),
@@ -385,6 +411,7 @@ export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan
   const srcNorm = normalizeWithMap(source);
   const srcClaims = extractClaims(srcNorm.text);
   const sentences = analyseSentences(source);
+  const clauses = conditionalClauses(source);
 
   const seen = new Set<string>();
   const ordered = proposal.tasks
@@ -399,7 +426,7 @@ export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan
     while (seen.has(id)) id = `${t.id}-${n++}`;
     const dup = id !== t.id;
     seen.add(id);
-    const { task, followUp } = verifyTask(t, id, source, srcNorm, srcClaims);
+    const { task, followUp } = verifyTask(t, id, source, srcNorm, srcClaims, clauses);
     if (dup) {
       task.evidence.issues.push({ code: "DUPLICATE_ID", severity: "warning", message: "The step shared an identifier with another step; it was renamed." });
       if (task.evidence.status === "supported") task.evidence.status = "needs_review";
@@ -407,7 +434,11 @@ export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan
     tasks.push(task);
     if (followUp) followUps.push(followUp);
   }
-  for (const q of proposal.unknowns) followUps.push({ source: "model", question: q });
+  // Model-raised questions: up front only if they bear on completing a step (F1); the rest are kept, collapsed.
+  const taskTexts = tasks.filter((t) => t.evidence.status !== "unsupported").map((t) => `${t.action} ${t.evidence.quote}`);
+  const otherQuestions: FollowUp[] = [];
+  for (const q of proposal.unknowns)
+    (isTaskRelevant(q, taskTexts) ? followUps : otherQuestions).push({ source: "model", question: q });
 
   const conflicts = findConflicts(sentences);
   const injection = scanForInstructions(source);
@@ -469,6 +500,7 @@ export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan
     statusReason,
     tasks,
     followUps: dedupeFollowUps(followUps),
+    otherQuestions: dedupeFollowUps(otherQuestions),
     conflicts,
     omissions,
     injection,

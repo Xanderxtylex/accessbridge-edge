@@ -31,6 +31,12 @@ export const TIER_TEXT = {
     yes: "Yes. The quote is in your notice. This shows the text is there, not that the step is right.",
     no: "No. The quote was not found in your notice.",
   },
+  quoteSupport: {
+    matches: "Most key words of the step appear in the quote.",
+    weak: "Quote may not support this step: few of its key words appear in the quote. Read the sentence yourself.",
+    not_judged: "The step is too short to compare with the quote.",
+    not_checked: "Not compared, because the quote was not found.",
+  },
   consistency: {
     consistent: "The dates, amounts and links in this step are consistent with the quote.",
     inconsistent: "The dates, amounts or links in this step do not all fit the quote. See the warnings.",

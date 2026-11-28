@@ -38,6 +38,15 @@ export function Tiers({ task, confirmed }: { task: VerifiedTask; confirmed: bool
           <span aria-hidden="true">{t.sourceLocated ? "①" : "✕"}</span>Source located
         </span>{" "}
         {t.sourceLocated ? TIER_TEXT.sourceLocated.yes : TIER_TEXT.sourceLocated.no}
+        {t.quoteSupport === "weak" && (
+          <>
+            {" "}
+            <span className="badge warn">
+              <span aria-hidden="true">!</span>Quote may not support this step
+            </span>{" "}
+            {TIER_TEXT.quoteSupport.weak}
+          </>
+        )}
       </li>
       <li>
         <span className={`badge ${t.consistency === "consistent" ? "info" : t.consistency === "inconsistent" ? "warn" : "info"}`}>
@@ -149,6 +158,17 @@ export function Results({ result, ref }: { result: Ok; ref?: Ref<HTMLDivElement>
             ))}
           </ul>
         </div>
+      )}
+
+      {plan.otherQuestions.length > 0 && (
+        <details className="card">
+          <summary>Other questions the AI raised ({plan.otherQuestions.length}), which do not seem to affect any step</summary>
+          <ul>
+            {plan.otherQuestions.map((f, i) => (
+              <li key={i}>{f.question}</li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {checklist.length > 0 && (

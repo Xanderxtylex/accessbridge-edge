@@ -1,0 +1,41 @@
+{
+  "synthetic": "SYNTHETIC. Riverbend University is fictional. Structure modelled on a public lost-item notice that exposed finding F1 on the deployed origin (2026-11-28); the original text is not stored.",
+  "notice": "RIVERBEND UNIVERSITY - STUDENT AFFAIRS DIVISION\nLOST WALLET\nA brown leather wallet was lost near the Faculty of Science car park on 11/03/2026.\nThe wallet contains a student identity card and a bank card.\nIf any of the students finds the wallet, they are requested to hand it back to the Student Affairs Office.\nThe student who returns the wallet will be rewarded by the school authorities and a free lunch voucher from the cafeteria would be provided.\nSigned: Dean of Students",
+  "id": "lost-wallet-right-quote",
+  "description": "F1 control: the cloud model cited the supporting sentence. Its irrelevant follow-up question about the time of loss must not be shown up front.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "action": "Hand the wallet back to the Student Affairs Office if you find it",
+        "kind": "action",
+        "mandatory": false,
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [],
+        "condition": "If you find the wallet",
+        "quote": "If any of the students finds the wallet, they are requested to hand it back to the Student Affairs Office",
+        "explanation": "Finders are asked to return it."
+      }
+    ],
+    "unknowns": [
+      "What specific time on 11/03/2026 was the wallet lost?"
+    ]
+  },
+  "expected": {
+    "planStatus": "checked",
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "supported",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": "If you find the wallet",
+        "issueCodes": []
+      }
+    ],
+    "followUpsFromModel": 0,
+    "otherQuestions": 1
+  }
+}

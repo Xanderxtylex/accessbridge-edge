@@ -35,7 +35,7 @@ export const GOOD_PROPOSAL: Proposal = {
     { id: "t4", order: 4, action: "Complete course registration on the student portal", kind: "deadline", mandatory: true, deadline: "stated", dates: [{ text: "12 December 2026" }], amounts: [], condition: null, quote: q.register, explanation: "Must be done on or before the stated date." },
     { id: "t5", order: 5, action: "Bring a printed copy of your course form to the department office", kind: "document", mandatory: true, deadline: "stated", dates: [{ text: "15 December 2026" }], amounts: [], condition: null, quote: q.form, explanation: "Required by the stated date." },
     { id: "t6", order: 6, action: "If you are on full scholarship, you do not pay the registration fee, but upload your scholarship letter", kind: "exemption", mandatory: true, deadline: "not_applicable", dates: [], amounts: [], condition: "Only for students on full scholarship", quote: q.exempt, explanation: "Scholarship students are exempt from the fee only." },
-    { id: "t7", order: 7, action: "If you miss the deadline, late registration is open with an additional late fee", kind: "condition", mandatory: false, deadline: "stated", dates: [{ text: "13 December 2026" }, { text: "19 December 2026" }], amounts: [{ text: "₦10,000" }], condition: "Only if you miss the registration deadline", quote: q.late, explanation: "Late registration costs extra." },
+    { id: "t7", order: 7, action: "If you miss the deadline, late registration is open with an additional late fee", kind: "condition", mandatory: false, deadline: "stated", dates: [{ text: "13 December 2026" }, { text: "19 December 2026" }], amounts: [{ text: "₦10,000" }], condition: null, quote: q.late, explanation: "Late registration costs extra." },
   ],
   unknowns: [],
 };
