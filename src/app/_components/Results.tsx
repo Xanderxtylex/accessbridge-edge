@@ -2,9 +2,9 @@
 
 import { type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { describeOrigin } from "@/ai/types";
-import type { EvidenceStatus, VerifiedTask } from "@/domain/schema";
+import type { EvidenceStatus, VerifiedTask } from "@/core/schema";
 import type { AnalysisResult } from "@/workflow/analyse";
-import { TIER_TEXT } from "@/domain/wording";
+import { TIER_TEXT } from "@/core/wording";
 import { Walkthrough } from "./Walkthrough";
 
 type Ok = Extract<AnalysisResult, { ok: true }>;
@@ -26,7 +26,7 @@ export function StatusBadge({ status }: { status: EvidenceStatus }) {
 }
 
 /**
- * Three SEPARATE trust tiers (see src/domain/wording.ts):
+ * Three SEPARATE trust tiers (see src/core/wording.ts):
  * (a) source located, (b) machine-checked consistency of values, (c) the user's own confirmation.
  */
 export function Tiers({ task, confirmed }: { task: VerifiedTask; confirmed: boolean }) {

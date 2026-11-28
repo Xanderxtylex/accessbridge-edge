@@ -11,8 +11,8 @@ import {
   type SdkMode,
 } from "@/ai/firebase";
 import { InferenceError } from "@/ai/types";
-import { validateNotice } from "@/domain/notice";
-import { verifyProposal } from "@/domain/verify";
+import { validateNotice } from "@/core/notice";
+import { verifyProposal } from "@/core/verify";
 import { SAMPLES } from "@/ai/sample";
 
 // ACCESSBRIDGE_DEV_PROBE — must never appear in a production build.

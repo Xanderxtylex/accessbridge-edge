@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { findForbiddenWording } from "../../src/domain/wording";
+import { findForbiddenWording } from "../../src/core/wording";
 
 /** Open the app in explicit Stored-sample mode, so tests behave the same with or without Firebase configured. */
 async function open(page: import("@playwright/test").Page) {

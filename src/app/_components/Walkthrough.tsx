@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { VerifiedTask } from "@/domain/schema";
+import type { VerifiedTask } from "@/core/schema";
 import { StatusBadge, Tiers } from "./Results";
-import { TIER_TEXT } from "@/domain/wording";
+import { TIER_TEXT } from "@/core/wording";
 
 /**
  * One step at a time. The step text sits in a polite live region so a screen

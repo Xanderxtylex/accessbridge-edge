@@ -70,7 +70,7 @@ export const PROPOSAL_JSON_SCHEMA = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* VERIFIED PLAN — produced only by src/domain/verify.ts               */
+/* VERIFIED PLAN — produced only by src/core/verify.ts               */
 /* ------------------------------------------------------------------ */
 
 /**

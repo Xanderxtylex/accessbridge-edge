@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { verifyProposal } from "@/domain/verify";
+import { verifyProposal } from "@/core/verify";
 import * as F from "@/fixtures/notices";
 
 const byId = (plan: ReturnType<typeof verifyProposal>, id: string) => plan.tasks.find((t) => t.id === id)!;
@@ -167,7 +167,7 @@ describe("verifier — adversarial content", () => {
     expect(byId(plan, "l1").evidence.status).toBe("unsupported");
   });
   it("the model cannot self-certify: extra 'verified' fields have no effect", async () => {
-    const { ProposalSchema } = await import("@/domain/schema");
+    const { ProposalSchema } = await import("@/core/schema");
     const sneaky = { ...F.INJECTED_PROPOSAL, tasks: F.INJECTED_PROPOSAL.tasks.map((t) => ({ ...t, verified: true, status: "supported" })) };
     const parsed = ProposalSchema.parse(sneaky);
     expect(parsed.tasks[0]).not.toHaveProperty("verified");

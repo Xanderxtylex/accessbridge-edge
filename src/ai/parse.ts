@@ -1,4 +1,4 @@
-import { type Proposal, ProposalSchema } from "@/domain/schema";
+import { type Proposal, ProposalSchema } from "@/core/schema";
 
 export type ParseResult =
   | { ok: true; proposal: Proposal }

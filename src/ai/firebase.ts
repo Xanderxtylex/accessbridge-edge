@@ -7,7 +7,7 @@ import {
   type InferenceOrigin,
   type InferenceProvider,
 } from "./types";
-import { PROPOSAL_JSON_SCHEMA } from "@/domain/schema";
+import { PROPOSAL_JSON_SCHEMA } from "@/core/schema";
 
 const REQUEST_TIMEOUT_MS = 60_000;
 

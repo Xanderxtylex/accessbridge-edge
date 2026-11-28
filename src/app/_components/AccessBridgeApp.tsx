@@ -6,7 +6,7 @@ import { readConfig } from "@/ai/config";
 import { firebaseHybridProvider, prepareDeviceModel } from "@/ai/firebase";
 import { SAMPLES, sampleProvider, selectSample } from "@/ai/sample";
 import type { InferencePreference } from "@/ai/types";
-import { NOTICE_MAX } from "@/domain/notice";
+import { NOTICE_MAX } from "@/core/notice";
 import { type AnalysisResult, analyseNotice, describeForLog } from "@/workflow/analyse";
 import { DisplaySettings } from "./DisplaySettings";
 import { Results } from "./Results";

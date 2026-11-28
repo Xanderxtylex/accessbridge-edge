@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseModelOutput } from "@/ai/parse";
-import { NOTICE_MAX, scanForInstructions, validateNotice } from "@/domain/notice";
-import { extractAmounts, extractDates } from "@/domain/extract";
-import { normalizeSimple, normalizeWithMap } from "@/domain/text";
+import { NOTICE_MAX, scanForInstructions, validateNotice } from "@/core/notice";
+import { extractAmounts, extractDates } from "@/core/extract";
+import { normalizeSimple, normalizeWithMap } from "@/core/text";
 import * as F from "@/fixtures/notices";
 
 describe("parseModelOutput — incomplete or hostile AI responses fail closed", () => {

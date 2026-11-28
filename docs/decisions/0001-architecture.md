@@ -10,7 +10,7 @@ Date: 2026-11-25. Status: accepted.
 
 ## Decisions
 1. **Next.js 16 App Router modular monolith, strict TypeScript.** Inference runs in the browser via `firebase/ai` (hybrid). There is no server AI route: a server relay would defeat on-device inference and add a second secret surface.
-2. **The model is untrusted.** The AI returns a *proposal* (Zod-validated). `src/domain/verify.ts` is the only code that assigns evidence status. The proposal schema contains no "verified" field the model could set.
+2. **The model is untrusted.** The AI returns a *proposal* (Zod-validated). `src/core/verify.ts` is the only code that assigns evidence status. The proposal schema contains no "verified" field the model could set.
 3. **Evidence = verbatim quote located in the notice** (normalised matching with offset mapping), plus deterministic checks of dates, amounts, URLs/e-mails, mandatory wording, omissions (uncovered fee/exemption/mandatory sentences) and conflicting values.
 4. **Honest statuses.** "Quote found + structured claims match quote" (machine-checked) is never presented as "true"; every plan keeps a human-confirmation step.
 5. **Inference origin is reported from `response.inferenceSource`**, never from the user's chosen mode. Sample mode is a labelled fixture replay, never presented as AI.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeOrigin } from "@/ai/types";
-import { TIER_TEXT, findForbiddenWording } from "@/domain/wording";
-import { verifyProposal } from "@/domain/verify";
+import { TIER_TEXT, findForbiddenWording } from "@/core/wording";
+import { verifyProposal } from "@/core/verify";
 import * as F from "@/fixtures/notices";
 
 const plans = [

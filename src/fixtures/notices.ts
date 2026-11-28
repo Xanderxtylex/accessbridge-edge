@@ -3,7 +3,7 @@
  * person or record is represented. Proposals are hand-written stand-ins for
  * model output and are used ONLY by tests and the clearly-labelled sample mode.
  */
-import type { Proposal } from "@/domain/schema";
+import type { Proposal } from "@/core/schema";
 
 export const CLEAN_NOTICE = `RIVERBEND UNIVERSITY — OFFICE OF THE REGISTRAR
 Notice to all 200-level students: 2026/2027 Second Semester Registration

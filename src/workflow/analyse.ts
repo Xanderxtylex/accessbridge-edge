@@ -5,9 +5,9 @@ import {
   type InferenceOrigin,
   type InferenceProvider,
 } from "@/ai/types";
-import { validateNotice } from "@/domain/notice";
-import type { VerifiedPlan } from "@/domain/schema";
-import { verifyProposal } from "@/domain/verify";
+import { validateNotice } from "@/core/notice";
+import type { VerifiedPlan } from "@/core/schema";
+import { verifyProposal } from "@/core/verify";
 
 export type AnalysisStage = "input" | "inference" | "parse";
 
