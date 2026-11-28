@@ -28,6 +28,7 @@ import {
 } from "./schema";
 import { conditionFromSource, conditionalClauses, isNegated, isTaskRelevant, negationMismatch, quoteSupport } from "./support";
 import { normalizeSimple, normalizeWithMap, toOriginalSpan } from "./text";
+import { type RelativeFinding, findNoticeDate, findRelativeDates } from "./relative";
 
 /* ------------------------------------------------------------------ */
 /* Sentence analysis of the SOURCE notice (independent of the model)    */
@@ -243,6 +244,7 @@ function verifyTask(
   srcClaims: ClaimSet,
   clauses: string[],
   fmt: { order: NumericOrder; reason: string | null },
+  relatives: RelativeFinding[] = [],
 ): { task: VerifiedTask; followUp: FollowUp | null } {
   const issues: Issue[] = [];
   let span: { start: number; end: number } | null = null;
@@ -410,6 +412,17 @@ function verifyTask(
     condition = null;
   }
 
+  // Relative dates in the cited sentence: readings are stated from the notice's own date, never silently picked.
+  // A deadline tied to an event is shown as the condition (copied from the notice), not as a calendar date.
+  if (span) {
+    for (const r of relatives.filter((x) => x.span.start >= span!.start && x.span.end <= span!.end)) {
+      if (r.kind === "event_tied") {
+        condition ??= r.raw;
+        pushIssue(issues, "RELATIVE_TO_EVENT", "info", r.message);
+      } else pushIssue(issues, "DATE_RELATIVE", "warning", r.message);
+    }
+  }
+
   const status: EvidenceStatus = issues.some((i) => i.severity === "error")
     ? "unsupported"
     : issues.some((i) => i.severity === "warning")
@@ -454,6 +467,7 @@ export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan
   const srcClaims = extractClaims(srcNorm.text, fmt.order);
   const sentences = analyseSentences(source, fmt.order);
   const clauses = conditionalClauses(source);
+  const relatives = findRelativeDates(source, findNoticeDate(source));
 
   const seen = new Set<string>();
   const ordered = proposal.tasks
@@ -468,7 +482,7 @@ export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan
     while (seen.has(id)) id = `${t.id}-${n++}`;
     const dup = id !== t.id;
     seen.add(id);
-    const { task, followUp } = verifyTask(t, id, source, srcNorm, srcClaims, clauses, fmt);
+    const { task, followUp } = verifyTask(t, id, source, srcNorm, srcClaims, clauses, fmt, relatives);
     if (dup) {
       task.evidence.issues.push({ code: "DUPLICATE_ID", severity: "warning", message: "The step shared an identifier with another step; it was renamed." });
       if (task.evidence.status === "supported") task.evidence.status = "needs_review";

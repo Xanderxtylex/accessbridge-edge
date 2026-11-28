@@ -103,7 +103,9 @@ export type IssueCode =
   | "QUOTE_MAY_NOT_SUPPORT"
   | "CONDITION_DROPPED"
   | "NEGATION_MISMATCH"
-  | "DATE_FORMAT_INFERRED";
+  | "DATE_FORMAT_INFERRED"
+  | "DATE_RELATIVE"
+  | "RELATIVE_TO_EVENT";
 
 export interface Issue {
   code: IssueCode;
@@ -188,4 +190,4 @@ export interface VerifiedPlan {
   policyVersion: string;
 }
 
-export const POLICY_VERSION = "verify-1.3.0";
+export const POLICY_VERSION = "verify-1.4.0";

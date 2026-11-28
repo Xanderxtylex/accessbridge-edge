@@ -1,0 +1,44 @@
+{
+  "id": "relative-weekday-equals-notice-date",
+  "synthetic": "SYNTHETIC. Harbourview Residents' Association is fictional.",
+  "description": "Relative weekday on the notice's own weekday: the notice is dated 24/04/2022 (a Sunday) and says \"this Sunday\". Both readings are stated, never a silent pick.",
+  "notice": "HARBOURVIEW RESIDENTS' ASSOCIATION\nDate: 24/04/2022\nAll members must attend the general meeting this Sunday at 7:00 P.M. in the main hall.\nContact the secretary for directions.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "action",
+        "mandatory": true,
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Attend the general meeting in the main hall",
+        "quote": "All members must attend the general meeting this Sunday at 7:00 P.M. in the main hall."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "planStatus": "needs_review",
+    "followUpsFromModel": 0,
+    "otherQuestions": 0,
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "needs_review",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": null,
+        "issueCodes": [
+          "DATE_RELATIVE"
+        ],
+        "messagesContain": [
+          "This could mean Sunday 24 April 2022 or Sunday 1 May 2022 (the notice is dated 24/04/2022, which is a Sunday) — confirm with the issuer."
+        ]
+      }
+    ]
+  }
+}

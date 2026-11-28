@@ -1,0 +1,44 @@
+{
+  "id": "relative-no-notice-date",
+  "synthetic": "SYNTHETIC. Harbourview Residents' Association is fictional.",
+  "description": "Relative weekday with no notice date: it cannot be pinned down, and the wording says so.",
+  "notice": "HARBOURVIEW RESIDENTS' ASSOCIATION\nAll members must attend the general meeting this Sunday at 7:00 P.M. in the main hall.\nContact the secretary for directions.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "action",
+        "mandatory": true,
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Attend the general meeting in the main hall",
+        "quote": "All members must attend the general meeting this Sunday at 7:00 P.M. in the main hall."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "planStatus": "needs_review",
+    "followUpsFromModel": 0,
+    "otherQuestions": 0,
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "needs_review",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": null,
+        "issueCodes": [
+          "DATE_RELATIVE"
+        ],
+        "messagesContain": [
+          "The notice gives a relative date (“this Sunday”) but no date of its own, so it can't be pinned down — confirm with the issuer."
+        ]
+      }
+    ]
+  }
+}

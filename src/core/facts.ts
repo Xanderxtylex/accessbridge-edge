@@ -3,10 +3,11 @@
  * comes from, with offsets into the ORIGINAL text. No steps are invented. Pure; no browser or Node globals.
  */
 import { type NumericOrder, extractClaims, formatDateKey, numericDateOrder } from "./extract";
+import { findNoticeDate, findRelativeDates } from "./relative";
 import { normalizeWithMap, toOriginalSpan } from "./text";
 import { splitSentences } from "./verify";
 
-export type FactKind = "date" | "amount" | "deadline_cue" | "link" | "email" | "requirement_cue";
+export type FactKind = "date" | "relative_date" | "amount" | "deadline_cue" | "link" | "email" | "requirement_cue";
 
 export interface Fact {
   kind: FactKind;
@@ -33,7 +34,11 @@ export function extractFacts(source: string): FactSheet {
   const fmt = numericDateOrder(normalizeWithMap(source).text);
   const facts: Fact[] = [];
   const sentences = splitSentences(source);
+  const noticeDate = findNoticeDate(source);
   for (const s of sentences) {
+    // Relative dates ("this Sunday", "within 48 hours of allocation"): same wording as the checklist verifier.
+    for (const r of findRelativeDates(s.text, noticeDate, s.start))
+      facts.push({ kind: "relative_date", text: source.slice(r.span.start, r.span.end), reading: r.message, needsReview: true, span: r.span, sentence: { text: s.text, start: s.start, end: s.end } });
     const nm = normalizeWithMap(s.text);
     const at = (c: { start: number; end: number }) => {
       const sp = toOriginalSpan(nm, c.start, c.end);
@@ -68,7 +73,7 @@ export function factsToSpeech(sheet: FactSheet): string[] {
     bySentence.set(f.sentence.start, list);
   }
   return [...bySentence.values()].map((fs) => {
-    const parts = fs.map((f) => (f.kind === "date" ? `date: ${f.reading}` : `${f.kind}: ${f.text}`));
+    const parts = fs.map((f) => (f.kind === "date" ? `date: ${f.reading}` : f.kind === "relative_date" ? `relative date “${f.text}”: ${f.reading}` : `${f.kind}: ${f.text}`));
     return `${fs[0].sentence.text} — ${parts.join("; ")}.`;
   });
 }

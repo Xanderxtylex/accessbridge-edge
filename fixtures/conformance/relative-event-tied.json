@@ -1,0 +1,45 @@
+{
+  "id": "relative-event-tied",
+  "synthetic": "SYNTHETIC. Northgate College is fictional.",
+  "description": "A deadline tied to an event (\"within 48 hours of allocation\") is shown as the step's condition, not as a calendar date.",
+  "notice": "NORTHGATE COLLEGE HOUSING\nDate: 02/09/2026\nSuccessful applicants must pay the accommodation fee of £450 within 48 hours of allocation.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "payment",
+        "mandatory": true,
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [
+          {
+            "text": "£450"
+          }
+        ],
+        "condition": null,
+        "explanation": "",
+        "action": "Pay the accommodation fee of £450",
+        "quote": "Successful applicants must pay the accommodation fee of £450 within 48 hours of allocation."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "planStatus": "checked",
+    "followUpsFromModel": 0,
+    "otherQuestions": 0,
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "supported",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": "within 48 hours of allocation",
+        "issueCodes": [
+          "RELATIVE_TO_EVENT"
+        ]
+      }
+    ]
+  }
+}

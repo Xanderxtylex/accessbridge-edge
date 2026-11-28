@@ -8,6 +8,7 @@ const KIND_LABEL: Record<Fact["kind"], string> = {
   date: "Date",
   amount: "Amount",
   deadline_cue: "Deadline word",
+  relative_date: "Relative date",
   link: "Link",
   email: "E-mail",
   requirement_cue: "Requirement word",
@@ -77,6 +78,7 @@ export function BasicMode({ sheet, notice, reason, ref }: { sheet: FactSheet; no
                       <li key={i}>
                         <strong>{KIND_LABEL[f.kind]}:</strong> {f.text}
                         {f.kind === "date" && f.reading && f.reading !== f.text && <> ({f.reading})</>}
+                        {f.kind === "relative_date" && f.reading && <> — {f.reading}</>}
                         {f.needsReview && <span className="badge warn"> <span aria-hidden="true">!</span>Needs review</span>}
                       </li>
                     ))}
