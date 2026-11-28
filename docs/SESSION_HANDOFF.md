@@ -22,6 +22,18 @@ Written Sat 28 Nov 2026, 14:07 WAT. A fresh session reads this first, then `CLAU
   - `scripts/js-budget.mjs` exists but is not yet wired in as `postbuild`.
   - Still to do: remove `preloadOcr()` on page load (`AccessBridgeApp.tsx` ~line 102).
 - Limit hit 14:50 → resumed 22:11 WAT.
+- **Done after resume (all committed):**
+  - Multi-action (`10d9d0b`).
+  - Relative dates wired into `verify-1.4.0` and Basic mode (`6b9c9f3`).
+  - **C** cloud fallback (`dc0fbe4`).
+  - **D**:
+    - JS budget postbuild gate, which skips on Vercel; the local gate enforces it.
+    - OCR/PDF load only on use, plus "Download offline reading (8.2 MB)".
+    - Only the LSTM cores are shipped.
+    - Lazy analysis code, warmed when the page is idle for offline use.
+    - Lighthouse 79 → 81–85, so the **90 target is not met**. See `docs/submission/evidence/06-performance.md`.
+  - **E**: gate green at `d8f34f2`, deployed `dpl_97nh…`, smoke:prod run. smoke:ondevice was running at 23:07.
+- **Known issue (new):** on-device sentence-mode latency varies a lot between runs on this PC (the hostel notice took 274 s, 3.3 min, and more than 7 min). Progress ("Checked sentence n of N") and Cancel are shown.
 
 ## Rules in force
 The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
@@ -49,8 +61,9 @@ The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
 ## Deployments
 | Role | Deployment ID | Code | Notes |
 |---|---|---|---|
-| **Current production** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_9ekJPgUmaMyFXcin8y99V82hpcp3` | `4f73106` | Phase 1, the negation fix and the ambiguous-date rule. Deployed 09:26 WAT. smoke:prod: static checks PASS; offline F2 PASS with the real model; cloud **blocked in automation**, see below |
-| **Rollback target** | `dpl_3RXsxZD5YLZZVAtsJRzmLWRRLbL9` | `b12d217` | Phase 1. Scripted checks were clean |
+| **Current production** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_97nhwKtryBxd3qQgstuqWKhzCfiW` | `5150a6b` | A–E: sentence mode (default), multi-action, relative dates, Gemini fallback, 180 s device timeout, perf budget, lazy OCR/PDF, Phase 2 UI. Deployed 22:49 WAT. Gate `verify-d8f34f2.txt` exit 0. smoke:prod: static PASS; cloud **blocked in automation**; offline Auto on the real model PASS once (3.3 min), timed out once at sentence 9/13 (420 s) |
+| **Rollback target** | `dpl_9ekJPgUmaMyFXcin8y99V82hpcp3` | `4f73106` | Phase 1 + negation + ambiguous dates. Owner human cloud check 14:31 WAT (R18) |
+| Older | `dpl_3RXsxZD5YLZZVAtsJRzmLWRRLbL9` | `b12d217` | Phase 1 |
 | Older | `dpl_59zWMHaEzF53XX9mEBU27BhFwxCL` | `de3c3d0` | Owner-verified by hand (R11) |
 | Oldest | `dpl_CrV9XcMhRFsFawemGxLdehzYGvc8` | — | Sample-only page |
 
