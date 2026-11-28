@@ -25,7 +25,9 @@ export function knownKeyHash(): string | null {
 
 export function deploymentId(): string {
   try {
-    const out = execSync(`npx vercel inspect ${new URL(ALIAS).host} 2>&1`, { cwd: ROOT, timeout: 60_000 }).toString();
+    const out = execSync(`npx vercel inspect ${new URL(ALIAS).host} 2>&1`, { cwd: ROOT, timeout: 60_000, env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" } })
+      .toString()
+      .replace(/\u001b\[[0-9;]*m/g, "");
     return /\bid\s+(dpl_[A-Za-z0-9]+)/.exec(out)?.[1] ?? "unknown";
   } catch {
     return "unknown";

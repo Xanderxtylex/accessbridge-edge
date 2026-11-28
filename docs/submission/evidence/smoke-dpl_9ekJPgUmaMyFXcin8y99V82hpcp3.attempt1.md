@@ -1,4 +1,4 @@
-# Production smoke: unknown
+# Production smoke: dpl_9ekJPgUmaMyFXcin8y99V82hpcp3 (attempt 1; deployment id filled in afterwards from vercel inspect)
 
 Alias https://accessbridge-ai-rho.vercel.app, run 2026-11-28T08:40:50.988Z. Installed Chrome, dedicated test profile, Playwright (`npm run smoke:prod`). Metadata only.
 
