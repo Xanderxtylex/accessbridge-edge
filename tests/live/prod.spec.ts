@@ -1,0 +1,132 @@
+/**
+ * npm run smoke:prod — production smoke against the alias, in installed Chrome on the dedicated test profile.
+ * Writes docs/submission/evidence/smoke-<deploymentId>.{json,md}. Metadata only.
+ */
+import { expect } from "@playwright/test";
+import { HOSTEL_NOTICE } from "@/fixtures/eval";
+import { ALIAS, analyse, badge, deploymentId, knownKeyHash, openLive, sha256, test, watchNetwork, writeEvidence } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const R: Record<string, unknown> = {};
+const checks: { name: string; pass: boolean; detail: string }[] = [];
+const check = (name: string, pass: boolean, detail: string) => {
+  checks.push({ name, pass, detail });
+  return pass;
+};
+
+test.afterAll(() => {
+  const id = deploymentId();
+  const at = new Date().toISOString();
+  writeEvidence(`smoke-${id}`, { deployment: id, alias: ALIAS, at, checks, ...R }, [
+    `# Production smoke: ${id}`,
+    "",
+    `Alias ${ALIAS}, run ${at}. Installed Chrome, dedicated test profile, Playwright (\`npm run smoke:prod\`). Metadata only.`,
+    "",
+    "| Check | Result | Detail |",
+    "|---|---|---|",
+    ...checks.map((c) => `| ${c.name} | ${c.pass ? "PASS" : "**FAIL**"} | ${c.detail.replace(/\|/g, "/")} |`),
+    "",
+    `DevTools issues (CDP Audits.issueAdded on page load): ${JSON.stringify(R.devtoolsIssues ?? [])}`,
+    "",
+  ].join("\n"));
+});
+
+test("static: status codes, no source maps, one known public key, no debug token", async ({ request }) => {
+  const st = async (p: string) => (await request.get(ALIAS + p, { maxRedirects: 0 })).status();
+  check("/ returns 200", (await st("/")) === 200, `${await st("/")}`);
+  for (const p of ["/dev/hybrid", "/dev/eval"]) check(`${p} returns 404`, (await st(p)) === 404, `${await st(p)}`);
+
+  const html = await (await request.get(ALIAS + "/")).text();
+  const seen = new Set<string>();
+  const queue = [...html.matchAll(/\/_next\/static\/[^"'\s)]+?\.js/g)].map((m) => m[0]);
+  let all = html;
+  while (queue.length) {
+    const j = queue.shift()!;
+    if (seen.has(j)) continue;
+    seen.add(j);
+    const body = await (await request.get(ALIAS + j)).text();
+    all += "\n" + body;
+    for (const m of body.matchAll(/(?:\/_next\/)?static\/chunks\/[A-Za-z0-9_.~-]+\.js/g)) {
+      const p = m[0].startsWith("/_next/") ? m[0] : "/_next/" + m[0];
+      if (!seen.has(p)) queue.push(p);
+    }
+  }
+  const mapStatuses = await Promise.all([...seen].map((j) => st(j + ".map")));
+  check("no sourceMappingURL in served JS", !/sourceMappingURL/.test(all), `${seen.size} JS files`);
+  check(".map requests blocked", mapStatuses.every((s) => s === 403 || s === 404), `statuses ${[...new Set(mapStatuses)].join(",")}`);
+  const keys = [...new Set(all.match(/AIza[0-9A-Za-z_-]{30,}/g) ?? [])];
+  const known = knownKeyHash();
+  check("exactly one AIza string, equal to NEXT_PUBLIC_FIREBASE_API_KEY", keys.length === 1 && known !== null && sha256(keys[0]) === known, `distinct=${keys.length}, matchesEnv=${known !== null && keys.every((k) => sha256(k) === known)}`);
+  check("no debug-token string", !/FIREBASE_APPCHECK_DEBUG_TOKEN|ACCESSBRIDGE_DEV_PROBE/.test(all), "searched all served JS + HTML");
+  expect(checks.every((c) => c.pass)).toBe(true);
+});
+
+test("DevTools issues on page load are recorded (CDP Audits)", async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  const issues: unknown[] = [];
+  cdp.on("Audits.issueAdded", (payload) => {
+    const e = payload as unknown as { issue: { code: string; details: Record<string, unknown> } };
+    const d = e.issue.details;
+    const kind = Object.keys(d)[0];
+    const detail = d[kind] as Record<string, unknown>;
+    // keep only non-identifying fields
+    const keep = Object.fromEntries(
+      Object.entries(detail ?? {}).filter(([k, v]) => typeof v !== "object" && !/url|token|request/i.test(k)),
+    );
+    issues.push({ code: e.issue.code, kind, ...keep, url: (detail as { request?: { url?: string } })?.request?.url?.replace(/\?.*$/, "") });
+  });
+  await cdp.send("Audits.enable");
+  await page.goto(ALIAS);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("radio", { name: /^Live AI/ }).check();
+  await page.waitForTimeout(3000);
+  R.devtoolsIssues = issues;
+  check("DevTools issues read", true, `${issues.length} issue(s): ${issues.map((i) => (i as { code: string }).code).join(", ") || "none"}`);
+});
+
+test("Cloud only: App Check exchange 200, no debug token, generateContent 200, cloud badge", async ({ page }) => {
+  const net = watchNetwork(page);
+  const consoleDebug: string[] = [];
+  page.on("console", (m) => /debug token/i.test(m.text()) && consoleDebug.push("debug-token message"));
+  await openLive(page);
+  await analyse(page, HOSTEL_NOTICE, /^Cloud only/);
+  await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible({ timeout: 60_000 });
+  const b = await badge(page);
+  R.cloud = { badge: b, generateContent: net.generateContent, exchange: net.exchange };
+  check("App Check token exchange 200", net.exchange.length > 0 && net.exchange.every((s) => s === 200), `exchange statuses ${net.exchange.join(",") || "none seen (cached token)"}`);
+  check("no debug-token console message", consoleDebug.length === 0, `${consoleDebug.length}`);
+  check("Cloud only shows the cloud badge", b.startsWith("In the cloud"), b);
+  check("generateContent returns 200", net.generateContent.length === 1 && net.generateContent[0] === 200, `statuses ${net.generateContent.join(",")}`);
+});
+
+test("offline + Cloud only: safe failure or 'Run on this device?' offer; offline + Auto follows F2", async ({ page }) => {
+  const net = watchNetwork(page);
+  await openLive(page);
+  await page.waitForLoadState("networkidle");
+  const ready = (await page.locator("#device-status").textContent())?.includes("ready on this computer") ?? false;
+  await page.context().setOffline(true);
+  await page.getByRole("radio", { name: /^Cloud only/ }).check();
+  await page.getByLabel("Notice text", { exact: true }).fill(HOSTEL_NOTICE);
+  await page.getByRole("button", { name: "Analyse notice" }).click();
+  if (ready) {
+    const offer = page.getByRole("region", { name: "Run on this device?" });
+    await expect(offer).toBeVisible();
+    check("offline Cloud only offers 'Run on this device?'", true, "device model ready");
+  } else {
+    await expect(page.locator(".banner.bad[role=alert]")).toContainText("offline");
+    check("offline Cloud only fails safely (no device model in this profile)", true, "blocked, nothing sent");
+  }
+  await page.getByRole("radio", { name: "Auto: on this device first" }).check();
+  await page.getByRole("button", { name: "Analyse notice" }).click();
+  if (ready) {
+    await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible({ timeout: 180_000 });
+    const b = await badge(page);
+    check("offline Auto runs on this device (F2)", b.startsWith("On this device"), b);
+  } else {
+    await expect(page.locator(".banner.bad[role=alert]")).toContainText("offline");
+    check("offline Auto without device model is blocked (F2 not applicable)", true, "no model");
+  }
+  check("offline: zero successful generateContent", net.generateContent.every((s) => s !== 200), `statuses ${net.generateContent.join(",") || "none"}`);
+  R.offline = { deviceReady: ready, generateContent: net.generateContent };
+});

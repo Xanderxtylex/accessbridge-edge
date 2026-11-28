@@ -1,0 +1,124 @@
+/**
+ * npm run smoke:ondevice — Chrome's REAL built-in model in the dedicated test profile.
+ *  1. Alias: Auto and "On this device only" on the synthetic fixtures; on-device badge, zero generateContent, duration.
+ *  2. Alias: "Re-check missing items in the cloud" and the Mixed label (sends only gap parts of a synthetic notice).
+ *  3. Local dev server: drives /dev/eval and saves the metadata-only results JSON.
+ * Writes docs/submission/evidence/ondevice-<date>.{json,md} and eval-<date>.json.
+ */
+import { type ChildProcess, spawn } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+import { expect } from "@playwright/test";
+import { EVAL_CASES } from "@/fixtures/eval";
+import { ALIAS, ROOT, analyse, badge, deploymentId, openLive, test, watchNetwork, writeEvidence } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const day = new Date().toISOString().slice(0, 10);
+const runs: Record<string, unknown>[] = [];
+let recheck: Record<string, unknown> | null = null;
+let deviceStatus = "";
+
+test.afterAll(() => {
+  const id = deploymentId();
+  writeEvidence(`ondevice-${day}`, { deployment: id, alias: ALIAS, deviceStatus, runs, recheck }, [
+    `# On-device smoke (real Chrome built-in model): ${day}`,
+    "",
+    `Deployment ${id} on ${ALIAS}. Installed Chrome, dedicated test profile, Playwright (\`npm run smoke:ondevice\`). On-device status line: "${deviceStatus}". Metadata only.`,
+    "",
+    "| Notice | Processing | Badge | Steps shown | Produced on this device | generateContent requests | Duration (ms, click → checklist) | Re-check offered |",
+    "|---|---|---|---|---|---|---|---|",
+    ...runs.map((r) => `| ${r.caseId} | ${r.processing} | ${r.badge} | ${r.steps} | ${r.deviceLabels} | ${r.generateContent} | ${r.durationMs} | ${r.recheckOffered} |`),
+    "",
+    `Re-check: ${JSON.stringify(recheck)}`,
+    "",
+  ].join("\n"));
+});
+
+for (const c of EVAL_CASES)
+  for (const processing of ["Auto: on this device first", "On this device only"] as const) {
+    if (processing === "On this device only" && c.id !== "riverbend-registration") continue;
+    test(`${c.id} — ${processing}: on-device badge, zero cloud requests`, async ({ page }) => {
+      const net = watchNetwork(page);
+      await openLive(page);
+      await expect(page.locator("#device-status")).toContainText("ready on this computer", { timeout: 30_000 });
+      deviceStatus = (await page.locator("#device-status").textContent())?.trim() ?? "";
+      const t0 = await analyse(page, c.notice, processing);
+      const done = page.getByRole("heading", { name: /your checklist/i });
+      const failed = page.locator(".banner.bad[role=alert]");
+      await expect(done.or(failed)).toBeVisible({ timeout: 10 * 60_000 });
+      const durationMs = Date.now() - t0;
+      const ok = await done.isVisible();
+      const row = {
+        caseId: c.id,
+        processing,
+        ok,
+        error: ok ? null : (await failed.textContent())?.slice(0, 160),
+        badge: ok ? await badge(page) : "",
+        steps: ok ? await page.locator("ol.steps > li").count() : 0,
+        deviceLabels: ok ? await page.locator("ol.steps").getByText("Produced on this device").count() : 0,
+        generateContent: net.generateContent.length,
+        durationMs,
+        recheckOffered: ok ? await page.getByRole("button", { name: /^Re-check .* in the cloud$/ }).isVisible() : false,
+      };
+      runs.push(row);
+      expect(net.generateContent).toHaveLength(0);
+      if (ok) expect(row.badge.startsWith("On this device")).toBe(true);
+    });
+  }
+
+test("re-check missing items in the cloud: only gap parts sent, Mixed label", async ({ page }) => {
+  const net = watchNetwork(page);
+  const hostel = EVAL_CASES.find((c) => c.id === "riverbend-hostel")!;
+  await openLive(page);
+  await expect(page.locator("#device-status")).toContainText("ready on this computer", { timeout: 30_000 });
+  await analyse(page, hostel.notice, "Auto: on this device first");
+  await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible({ timeout: 10 * 60_000 });
+  const btn = page.getByRole("button", { name: /^Re-check .* in the cloud$/ });
+  if (!(await btn.isVisible())) {
+    recheck = { offered: false, note: "no gaps after the on-device run" };
+    return;
+  }
+  const disclosure = (await page.getByRole("region", { name: "Re-check missing items in the cloud" }).textContent()) ?? "";
+  const parts = /only the (?:part|(\d+) parts)/.exec(disclosure);
+  const chars = /\(([\d,]+) of ([\d,]+) characters\)/.exec(disclosure);
+  const before = net.generateContent.length;
+  const t0 = Date.now();
+  await btn.click();
+  await expect(page.getByRole("region", { name: /how this was produced/i })).toContainText(/Mixed|In the cloud|On this device/, { timeout: 120_000 });
+  await page.waitForTimeout(1500);
+  recheck = {
+    offered: true,
+    partsDisclosed: parts ? Number(parts[1] ?? 1) : null,
+    charactersDisclosed: chars ? `${chars[1]} of ${chars[2]}` : null,
+    generateContentStatuses: net.generateContent.slice(before),
+    badgeAfter: await badge(page),
+    durationMs: Date.now() - t0,
+    steps: await page.locator("ol.steps > li").count(),
+    cloudLabels: await page.locator("ol.steps").getByText("Produced in the cloud").count(),
+    deviceLabels: await page.locator("ol.steps").getByText("Produced on this device").count(),
+  };
+  expect(net.generateContent.slice(before).length).toBe(recheck.partsDisclosed);
+});
+
+test("dev eval (/dev/eval on a local dev server): capture results JSON", async ({ page }) => {
+  test.setTimeout(60 * 60_000);
+  const port = 3300;
+  let server: ChildProcess | null = null;
+  try {
+    server = spawn("npx", ["next", "dev", "-p", String(port)], { cwd: ROOT, shell: true, stdio: "ignore" });
+    await expect
+      .poll(async () => (await fetch(`http://localhost:${port}/dev/eval`).catch(() => null))?.status ?? 0, { timeout: 180_000, intervals: [2000] })
+      .toBe(200);
+    await page.goto(`http://localhost:${port}/dev/eval`);
+    await expect(page.getByText(/On-device model: available/)).toBeVisible({ timeout: 60_000 });
+    await page.getByRole("button", { name: "Run selected" }).click();
+    await expect(page.getByRole("status")).toHaveText(/Preparing|Running/, { timeout: 30_000 });
+    await expect(page.getByRole("status")).toHaveText(/^\d+ result\(s\)\.$/, { timeout: 55 * 60_000 });
+    const json = await page.locator("pre").textContent();
+    writeFileSync(path.join(ROOT, `docs/submission/evidence/eval-${day}.json`), (json ?? "{}") + "\n");
+    expect(JSON.parse(json ?? "{}").rows.length).toBeGreaterThan(0);
+  } finally {
+    if (server?.pid) spawn("taskkill", ["/pid", String(server.pid), "/T", "/F"], { shell: true, stdio: "ignore" });
+  }
+});

@@ -1,0 +1,11 @@
+rules_version = '2';
+// AccessBridge Edge: Firestore is used ONLY by the server (Admin SDK, which bypasses these rules) for
+// WhatsApp message-ID dedupe and per-number rate limits (hashed numbers, TTL, no message content).
+// No client may read or write anything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

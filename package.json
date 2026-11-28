@@ -15,7 +15,10 @@
     "audit:prod": "npm audit --omit=dev",
     "scan:secrets:selftest": "node scripts/scan-secrets.mjs selftest",
     "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run scan:secrets:selftest && npm run scan:secrets && npm run test:e2e && npm run audit:prod",
-    "test:smoke": "playwright test -c playwright.smoke.config.ts"
+    "test:smoke": "playwright test -c playwright.smoke.config.ts",
+    "smoke:prod": "playwright test -c playwright.live.config.ts prod.spec.ts",
+    "smoke:ondevice": "playwright test -c playwright.live.config.ts ondevice.spec.ts",
+    "ondevice:prepare": "node scripts/ondevice/prepare.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",
