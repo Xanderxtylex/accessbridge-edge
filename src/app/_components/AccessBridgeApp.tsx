@@ -108,8 +108,17 @@ export function AccessBridgeApp() {
       preloadSdk();
     }
     // The OCR and PDF engines are NOT fetched here: only when the user picks an image or PDF, or asks for offline reading.
+    // The analysis code and result views (small) are fetched once the page is idle, so the service worker has them
+    // for offline analysis and Basic mode; they are not part of the first screen's blocking JS.
+    const warm = () =>
+      void Promise.all([loadWorkflow(), import("./Results"), import("./BasicMode"), import("@/core/facts")])
+        .then(() => (document.documentElement.dataset.analysisCached = "1"))
+        .catch(() => {});
+    const idle = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const warmTimer = setTimeout(() => (idle ? idle(warm, { timeout: 5000 }) : warm()), 1500);
     return () => {
       alive = false;
+      clearTimeout(warmTimer);
     };
   }, [liveReady, refreshQueue]);
 

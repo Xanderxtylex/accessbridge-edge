@@ -29,6 +29,7 @@ async function primeOffline(page: Page) {
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await page.waitForLoadState("networkidle");
+  await expect(page.locator("html[data-analysis-cached='1']")).toBeAttached({ timeout: 15_000 }); // analysis code fetched for offline use
 }
 
 /** Requests for the OCR / PDF engines (the manifest.json size file excepted). */

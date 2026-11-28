@@ -32,6 +32,15 @@ async function fakeDeviceModel(page: Page) {
         prompt: async (contents: unknown) => {
           (window as unknown as { __prompts: number }).__prompts++;
           const text = JSON.stringify(contents);
+          // Sentence mode (the on-device default): one sentence per prompt, answered as {isStep, actions}.
+          if (text.includes("<sentence>")) {
+            const sentence = /<sentence>([\s\S]*?)<\/sentence>/.exec(text)?.[1] ?? "";
+            if (sentence.includes("pay the registration fee"))
+              return JSON.stringify({ isStep: true, actions: [{ action: "Pay the registration fee of ₦25,000 at the bursary", condition: "" }] });
+            if (sentence.includes("upload a scanned copy"))
+              return JSON.stringify({ isStep: true, actions: [{ action: "Upload a scanned copy of the payment receipt to the portal", condition: "" }] });
+            return JSON.stringify({ isStep: false, actions: [] });
+          }
           const tasks = [];
           if (text.includes("pay the registration fee")) tasks.push(task("t1", 1, "Pay the registration fee at the bursary", pay, [{ text: "₦25,000" }]));
           if (text.includes("upload a scanned copy")) tasks.push(task("t2", 2, "Upload a scanned copy of the payment receipt to the portal", upload, []));
@@ -65,6 +74,7 @@ test("offline + Auto + ready device: runs on this device automatically and says 
   const cloud = await countCloud(page);
   await openLive(page);
   await page.waitForLoadState("networkidle"); // SDK code preloaded
+  await expect(page.locator("html[data-analysis-cached='1']")).toBeAttached({ timeout: 15_000 }); // analysis code fetched for offline use
   await context.setOffline(true);
   await expect(page.getByRole("region", { name: "What will happen to your notice" })).toContainText("You're offline, so the notice is analysed on this device.");
   await page.getByRole("button", { name: "Analyse notice" }).click();
@@ -82,6 +92,7 @@ test("offline + Cloud only + ready device: offers 'Run on this device?' instead 
   await openLive(page);
   await page.getByRole("radio", { name: /^Cloud only/ }).check();
   await page.waitForLoadState("networkidle");
+  await expect(page.locator("html[data-analysis-cached='1']")).toBeAttached({ timeout: 15_000 }); // analysis code fetched for offline use
   await context.setOffline(true);
   await page.getByRole("button", { name: "Analyse notice" }).focus();
   await page.keyboard.press("Enter");
