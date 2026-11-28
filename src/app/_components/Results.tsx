@@ -1,7 +1,8 @@
 "use client";
 
-import { type Ref, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { describeOrigin } from "@/ai/types";
+import type { Origin } from "@/core/origin";
 import type { EvidenceStatus, VerifiedTask } from "@/core/schema";
 import type { AnalysisResult } from "@/workflow/analyse";
 import { TIER_TEXT } from "@/core/wording";
@@ -64,14 +65,22 @@ export function Tiers({ task, confirmed }: { task: VerifiedTask; confirmed: bool
   );
 }
 
-export function Results({ result, ref }: { result: Ok; ref?: Ref<HTMLDivElement> }) {
-  const { plan, notice, origin, latencyMs } = result;
+const ORIGIN_SHORT: Record<Origin, string> = { on_device: "Produced on this device", in_cloud: "Produced in the cloud", sample: "Stored sample" };
+
+export function OriginBadge({ origin }: { origin: Origin | null }) {
+  if (!origin) return null;
+  return <span className="badge info">{ORIGIN_SHORT[origin]}</span>;
+}
+
+export function Results({ result, ref, recheck }: { result: Ok; ref?: Ref<HTMLDivElement>; recheck?: ReactNode }) {
+  const { plan, notice, origin, latencyMs, originCounts, runs } = result;
+  const failedRuns = runs.filter((r) => r.error);
   const checklist = useMemo(() => plan.tasks.filter((t) => t.evidence.status !== "unsupported"), [plan]);
   const rejected = plan.tasks.filter((t) => t.evidence.status === "unsupported");
   const [done, setDone] = useState<Set<string>>(new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
-  const originInfo = describeOrigin(origin);
+  const originInfo = describeOrigin(origin, originCounts);
   const bannerCls = plan.status === "checked" ? "ok" : plan.status === "needs_review" ? "warn" : "bad";
   const bannerTitle =
     plan.status === "checked"
@@ -109,6 +118,16 @@ export function Results({ result, ref }: { result: Ok; ref?: Ref<HTMLDivElement>
           {origin !== "sample" && <> · {latencyMs.toLocaleString()} ms</>}
         </p>
         <p className="help" style={{ margin: "0.3rem 0 0" }}>{originInfo.privacy}</p>
+        {result.chunks.length > 1 && (
+          <p className="help" style={{ margin: "0.3rem 0 0" }}>
+            Your notice was analysed in {result.chunks.length} parts, one after another. Every step was then checked against the whole notice.
+          </p>
+        )}
+        {failedRuns.length > 0 && (
+          <p style={{ margin: "0.3rem 0 0" }}>
+            <strong>{failedRuns.length} part(s) could not be analysed</strong> ({[...new Set(failedRuns.map((r) => r.error!.message))].join(" ")}). Sentences in those parts are listed below as possibly left out.
+          </p>
+        )}
       </div>
 
       {plan.injection.length > 0 && (
@@ -146,6 +165,8 @@ export function Results({ result, ref }: { result: Ok; ref?: Ref<HTMLDivElement>
           </ul>
         </div>
       )}
+
+      {recheck}
 
       {plan.followUps.length > 0 && (
         <div className="banner info" role="region" aria-label="Questions to follow up">
@@ -242,7 +263,8 @@ function StepItem({ task, done, onToggle, onShow }: { task: VerifiedTask; done: 
         </label>
       </div>
       <p id={`${idBase}-meta`} style={{ margin: "0.3rem 0 0 2.1rem" }}>
-        <StatusBadge status={task.evidence.status} /> <span className="badge info">{task.mandatory ? "Required" : "Optional or conditional"}</span>
+        <StatusBadge status={task.evidence.status} /> <span className="badge info">{task.mandatory ? "Required" : "Optional or conditional"}</span>{" "}
+        <OriginBadge origin={task.origin} />
       </p>
       <div style={{ marginLeft: "2.1rem" }}>
         <Tiers task={task} confirmed={done} />

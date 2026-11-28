@@ -15,7 +15,8 @@ type GenerativeModel = import("firebase/ai").GenerativeModel;
 type AppCheckInstance = import("firebase/app-check").AppCheck;
 
 /** The four SDK inference modes. The product UI offers two; the dev probe exercises all four. */
-export type SdkMode = "prefer_on_device" | "only_on_device" | "only_in_cloud" | "prefer_in_cloud";
+import type { SdkMode } from "@/core/router";
+export type { SdkMode };
 
 const MODE_KEY = {
   prefer_on_device: "PREFER_ON_DEVICE",
@@ -192,7 +193,12 @@ export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
   return {
     id: "firebase-hybrid",
     async analyse(notice, { signal, preference, part }): Promise<AnalyseOutcome> {
-      const model = await getModel(fixedMode ?? modeFromPreference(preference));
+      const mode = fixedMode ?? modeFromPreference(preference);
+      // Installed SDK (13.4.0, callCloudOrDevice): with NO LanguageModel global there is no Chrome adapter and the
+      // request goes to the CLOUD even in ONLY_ON_DEVICE mode. Refuse instead, so a device-only request never leaves.
+      if (mode === "only_on_device" && typeof (globalThis as { LanguageModel?: unknown }).LanguageModel === "undefined")
+        throw new InferenceError("DEVICE_UNAVAILABLE", "This browser cannot run the on-device model. Nothing was sent.");
+      const model = await getModel(mode);
       const started = performance.now();
       const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
       try {
@@ -221,10 +227,31 @@ export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
             cause: e,
             diagnostic: diagnose(e),
           });
-        throw mapError(e);
+        const mapped = mapError(e);
+        // In device-only mode nothing goes to the cloud, so cloud-style labels ("quota", "App Check") would mislead:
+        // e.g. Chrome reports a model download blocked by disk space as a QuotaExceededError.
+        if (mode === "only_on_device" && mapped.code !== "CANCELLED" && !(e instanceof InferenceError))
+          throw new InferenceError(
+            "DEVICE_UNAVAILABLE",
+            "This device could not complete the analysis with its on-device model. Nothing was sent to the cloud.",
+            { cause: e, diagnostic: mapped.diagnostic },
+          );
+        throw mapped;
       }
     },
   };
+}
+
+/** Fetch the SDK code ahead of time (no initialisation, no data sent) so on-device analysis still works offline. */
+export function preloadSdk(): void {
+  void Promise.all([import("firebase/app"), import("firebase/app-check"), import("firebase/ai")]).catch(() => {});
+}
+
+const byMode = new Map<SdkMode, InferenceProvider>();
+export function providerFor(mode: SdkMode): InferenceProvider {
+  let p = byMode.get(mode);
+  if (!p) byMode.set(mode, (p = createFirebaseProvider(mode)));
+  return p;
 }
 
 export const firebaseHybridProvider: InferenceProvider = createFirebaseProvider();

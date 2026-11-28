@@ -197,9 +197,34 @@ describe("capability probe is honest", () => {
 
 describe("all four SDK modes and safe diagnostics", () => {
   it.each(["only_on_device", "prefer_on_device", "only_in_cloud", "prefer_in_cloud"] as const)("fixed mode %s is requested from the SDK", async (mode) => {
+    vi.stubGlobal("LanguageModel", { availability: async () => "available" });
     const { createFirebaseProvider } = await load();
     await createFirebaseProvider(mode).analyse("n", opts());
     expect(sdk.modes).toEqual([mode]);
+  });
+
+  it("only_on_device refuses BEFORE calling the SDK when the browser has no LanguageModel (the SDK would use the cloud)", async () => {
+    const { createFirebaseProvider } = await load();
+    await expect(createFirebaseProvider("only_on_device").analyse("n", opts())).rejects.toMatchObject({ code: "DEVICE_UNAVAILABLE" });
+    expect(sdk.modes).toEqual([]);
+  });
+
+  it("a device-only failure is labelled DEVICE_UNAVAILABLE, never cloud quota", async () => {
+    vi.stubGlobal("LanguageModel", { availability: async () => "available" });
+    sdk.generate = async () => {
+      throw Object.assign(new Error("The model could not run"), { name: "QuotaExceededError" });
+    };
+    const { createFirebaseProvider } = await load();
+    await expect(createFirebaseProvider("only_on_device").analyse("n", opts())).rejects.toMatchObject({ code: "DEVICE_UNAVAILABLE" });
+    await expect(createFirebaseProvider("only_in_cloud").analyse("n", opts())).rejects.toMatchObject({ code: "QUOTA" });
+  });
+
+  it("a failed fetch is a NETWORK error", async () => {
+    sdk.generate = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const { createFirebaseProvider } = await load();
+    await expect(createFirebaseProvider("only_in_cloud").analyse("n", opts())).rejects.toMatchObject({ code: "NETWORK" });
   });
 
   it("device-model initialisation is skipped for cloud-only and runs for device modes", async () => {
