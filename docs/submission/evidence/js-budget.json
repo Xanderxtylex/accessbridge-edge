@@ -1,0 +1,33 @@
+{
+  "measuredAt": "2026-11-28T21:21:37.162Z",
+  "method": "gzip -9 of up-front <script src> per prerendered route",
+  "results": [
+    {
+      "route": "/",
+      "scripts": 8,
+      "rawKiB": 771.6,
+      "gzipKiB": 234.5,
+      "budgetKiB": 260,
+      "over": false,
+      "forbidden": []
+    },
+    {
+      "route": "/_global-error",
+      "scripts": 6,
+      "rawKiB": 556.3,
+      "gzipKiB": 170,
+      "budgetKiB": 200,
+      "over": false,
+      "forbidden": []
+    },
+    {
+      "route": "/_not-found",
+      "scripts": 6,
+      "rawKiB": 556.5,
+      "gzipKiB": 170.1,
+      "budgetKiB": 200,
+      "over": false,
+      "forbidden": []
+    }
+  ]
+}

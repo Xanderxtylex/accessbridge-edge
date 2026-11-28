@@ -20,7 +20,8 @@
     "smoke:ondevice": "playwright test -c playwright.live.config.ts ondevice.spec.ts",
     "ondevice:prepare": "node scripts/ondevice/prepare.mjs",
     "prebuild": "node scripts/copy-assets.mjs",
-    "predev": "node scripts/copy-assets.mjs"
+    "predev": "node scripts/copy-assets.mjs",
+    "postbuild": "node scripts/js-budget.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",

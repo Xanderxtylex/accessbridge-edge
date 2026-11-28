@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type CapabilityReport, probeDeviceImageInput, probeDeviceModel } from "@/ai/capability";
 import { readConfig } from "@/ai/config";
 import { prepareDeviceModel, preloadSdk, providerFor, transcribeMedia } from "@/ai/firebase";
-import { preloadOcr, recognise } from "@/ai/ocr";
+import { recognise } from "@/ai/ocr";
 import { readPdf } from "@/ai/pdf";
 import { type QueuedItem, clearQueue, enqueue, listQueued, removeQueued } from "@/ai/queue";
 import { SAMPLES, sampleProvider, selectSample } from "@/ai/sample";
@@ -16,6 +16,7 @@ import { DEFAULT_DEVICE_METHOD, type DeviceMethod } from "@/core/sentences";
 import { BasicMode } from "./BasicMode";
 import { DisplaySettings } from "./DisplaySettings";
 import { type InputTab, InputPanel } from "./InputPanel";
+import { OfflineReading } from "./OfflineReading";
 import { Results } from "./Results";
 import { speak, stopSpeaking } from "./speech";
 
@@ -99,7 +100,7 @@ export function AccessBridgeApp() {
       setSource("live"); // eslint-disable-line react-hooks/set-state-in-effect
       preloadSdk();
     }
-    if (process.env.NODE_ENV === "production") preloadOcr();
+    // The OCR and PDF engines are NOT fetched here: only when the user picks an image or PDF, or asks for offline reading.
     return () => {
       alive = false;
     };
@@ -595,6 +596,7 @@ export function AccessBridgeApp() {
         )}
 
         <InputPanel tab={tab} onTab={setTab} onFile={onFile} busy={busy} textPanel={textPanel} />
+        {(tab === "image" || tab === "pdf") && <OfflineReading />}
 
         {phase === "reading" && (
           <p role="status">

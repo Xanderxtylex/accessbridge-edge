@@ -35,9 +35,30 @@ function getWorker(onProgress?: (p: number) => void): Promise<Worker> {
   return workerP;
 }
 
-/** Fetch the OCR engine ahead of time so it is cached for offline use (no image is processed). */
-export function preloadOcr(): void {
-  void getWorker().catch(() => {});
+/**
+ * "Download offline reading": the user asks for the OCR and PDF engines to be fetched now, so they work with no
+ * connection later. The service worker keeps every /ocr, /pdfjs and /_next/static file it serves (cache first).
+ * Nothing is fetched before the user picks an image or PDF, or presses this. No image or text is processed.
+ */
+export async function downloadOfflineReading(): Promise<void> {
+  await Promise.all([getWorker(), import("pdfjs-dist"), fetch("/pdfjs/pdf.worker.min.mjs").then((r) => r.blob())]);
+}
+
+/** Bytes one device downloads for offline reading (from the build manifest; null if unknown). Tiny request. */
+export async function offlineReadingSize(): Promise<number | null> {
+  try {
+    const m = (await (await fetch("/ocr/manifest.json")).json()) as { totalBytes?: number };
+    return typeof m.totalBytes === "number" ? m.totalBytes : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when the English OCR data and the pdf.js worker are already in this browser's cache. */
+export async function offlineReadingCached(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  const [a, b] = await Promise.all([caches.match("/ocr/lang/eng.traineddata.gz"), caches.match("/pdfjs/pdf.worker.min.mjs")]);
+  return !!a && !!b;
 }
 
 export async function recognise(image: Blob, onProgress?: (p: number) => void): Promise<OcrResult> {

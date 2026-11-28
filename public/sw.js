@@ -4,7 +4,7 @@
  * - POST /share-target (Android share sheet): the shared file/text is kept in a local cache for the page to pick up.
  *   Nothing is uploaded anywhere.
  */
-const VERSION = "ab-edge-v1";
+const VERSION = "ab-edge-v2";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const SHARED = "ab-edge-shared";
