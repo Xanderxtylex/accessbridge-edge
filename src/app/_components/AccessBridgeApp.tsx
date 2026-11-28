@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type CapabilityReport, probeDeviceImageInput, probeDeviceModel } from "@/ai/capability";
 import { readConfig } from "@/ai/config";
 import { prepareDeviceModel, preloadSdk, providerFor, transcribeMedia } from "@/ai/firebase";
@@ -8,17 +8,24 @@ import { recognise } from "@/ai/ocr";
 import { readPdf } from "@/ai/pdf";
 import { type QueuedItem, clearQueue, enqueue, listQueued, removeQueued } from "@/ai/queue";
 import { SAMPLES, sampleProvider, selectSample } from "@/ai/sample";
-import { type FactSheet, extractFacts } from "@/core/facts";
+import type { FactSheet } from "@/core/facts";
 import { NOTICE_MAX } from "@/core/notice";
 import { DISCLOSURE_TEXT, type Processing, type SdkMode, recoveryFor, route, routeMedia } from "@/core/router";
-import { type AnalysisOk, type AnalysisResult, analyseNotice, analyseWithMethod, describeForLog, gapSummary, recheckGaps } from "@/workflow/analyse";
-import { DEFAULT_DEVICE_METHOD, type DeviceMethod } from "@/core/sentences";
-import { BasicMode } from "./BasicMode";
+import type { AnalysisOk, AnalysisResult } from "@/workflow/analyse";
+import { DEFAULT_DEVICE_METHOD, type DeviceMethod } from "@/core/sentence-prompt";
 import { DisplaySettings } from "./DisplaySettings";
 import { type InputTab, InputPanel } from "./InputPanel";
 import { OfflineReading } from "./OfflineReading";
-import { Results } from "./Results";
 import { speak, stopSpeaking } from "./speech";
+
+// Performance budget (docs/submission/evidence): the analysis pipeline (verifier, zod, workflow) and the result
+// views load only when the user first analyses a notice, not with the first screen.
+type Workflow = typeof import("@/workflow/analyse");
+let workflowP: Promise<Workflow> | null = null;
+let workflow: Workflow | null = null;
+const loadWorkflow = () => (workflowP ??= import("@/workflow/analyse").then((m) => (workflow = m)));
+const Results = lazy(() => import("./Results").then((m) => ({ default: m.Results })));
+const BasicMode = lazy(() => import("./BasicMode").then((m) => ({ default: m.BasicMode })));
 
 type Phase = "idle" | "preparing" | "analysing" | "reading";
 type Source = "live" | "sample";
@@ -139,9 +146,10 @@ export function AccessBridgeApp() {
 
   const routeNow = route({ input: "text", processing, device: device?.status ?? null, online, cloudConsent });
 
-  const showBasic = (text: string, reason: string) => {
+  const showBasic = async (text: string, reason: string) => {
     setResult(null);
     setPending(null);
+    const { extractFacts } = await import("@/core/facts");
     setBasic({ sheet: extractFacts(text), notice: text, reason });
     announce(`Basic mode: key facts found by code, no AI steps. ${reason}`);
     setTimeout(() => basicRef.current?.focus(), 80);
@@ -152,7 +160,7 @@ export function AccessBridgeApp() {
     setPhase("idle");
     setChunkProgress(null);
     setResult(r);
-    console.debug("[accessbridge]", describeForLog(r)); // metadata only: never the notice text
+    console.debug("[accessbridge]", workflow?.describeForLog(r)); // metadata only: never the notice text
     if (r.ok) {
       announce(`Analysis complete. ${r.plan.counts.supported + r.plan.counts.needs_review} steps found. ${r.plan.statusReason}`);
       setTimeout(() => resultsRef.current?.focus(), 80);
@@ -190,6 +198,7 @@ export function AccessBridgeApp() {
     }
     setPhase("analysing");
     announce(usesDevice(mode) ? "Analysing your notice on this device. Please wait." : "Analysing your notice in the cloud. Please wait.");
+    const { analyseWithMethod } = await loadWorkflow();
     const r = await analyseWithMethod(
       notice,
       providerFor(mode),
@@ -219,6 +228,7 @@ export function AccessBridgeApp() {
       setResult(null);
       setPhase("analysing");
       announce("Analysing your notice. Please wait.");
+      const { analyseNotice } = await loadWorkflow();
       finish(await analyseNotice(notice, sampleProvider, { signal: ctrl.signal, preference: "prefer_on_device" }), null);
       return;
     }
@@ -418,6 +428,7 @@ export function AccessBridgeApp() {
     abortRef.current = ctrl;
     setPhase("analysing");
     announce("Re-checking the missing items in the cloud. Please wait.");
+    const { recheckGaps } = await loadWorkflow();
     const r = await recheckGaps(prev, providerFor("only_in_cloud"), { signal: ctrl.signal, preference: "cloud_only" });
     abortRef.current = null;
     setPhase("idle");
@@ -436,7 +447,7 @@ export function AccessBridgeApp() {
   const tooLong = notice.length > NOTICE_MAX;
 
   // Offered only after an on-device run: re-sending a cloud result's gaps to the cloud adds nothing new.
-  const gaps = result?.ok && source === "live" && result.runs.some((r) => r.origin === "on_device") ? gapSummary(result) : null;
+  const gaps = result?.ok && source === "live" && result.runs.some((r) => r.origin === "on_device") && workflow ? workflow.gapSummary(result) : null;
 
   const textPanel = (
     <>
@@ -716,6 +727,7 @@ export function AccessBridgeApp() {
         </div>
       )}
 
+      <Suspense fallback={null}>
       {basic && <BasicMode ref={basicRef} sheet={basic.sheet} notice={basic.notice} reason={basic.reason} />}
 
       {result?.ok && (
@@ -741,6 +753,7 @@ export function AccessBridgeApp() {
           }
         />
       )}
+      </Suspense>
     </>
   );
 }

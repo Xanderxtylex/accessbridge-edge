@@ -7,8 +7,8 @@ import {
   type InferenceOrigin,
   type InferenceProvider,
 } from "./types";
-import { PROPOSAL_JSON_SCHEMA } from "@/core/schema";
-import { buildSentencePrompt, SENTENCE_JSON_SCHEMA } from "@/core/sentences";
+import { PROPOSAL_JSON_SCHEMA } from "@/core/json-schema";
+import { buildSentencePrompt, SENTENCE_JSON_SCHEMA } from "@/core/sentence-prompt";
 
 const REQUEST_TIMEOUT_MS = 60_000;
 /** On-device inference is slower (measured 2026-11-28: one 2-part notice took > 60 s per part); allow more time. */

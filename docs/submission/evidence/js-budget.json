@@ -1,13 +1,13 @@
 {
-  "measuredAt": "2026-11-28T21:21:37.162Z",
+  "measuredAt": "2026-11-28T21:35:16.505Z",
   "method": "gzip -9 of up-front <script src> per prerendered route",
   "results": [
     {
       "route": "/",
       "scripts": 8,
-      "rawKiB": 771.6,
-      "gzipKiB": 234.5,
-      "budgetKiB": 260,
+      "rawKiB": 614.9,
+      "gzipKiB": 189.1,
+      "budgetKiB": 210,
       "over": false,
       "forbidden": []
     },
@@ -16,7 +16,7 @@
       "scripts": 6,
       "rawKiB": 556.3,
       "gzipKiB": 170,
-      "budgetKiB": 200,
+      "budgetKiB": 190,
       "over": false,
       "forbidden": []
     },
@@ -25,7 +25,7 @@
       "scripts": 6,
       "rawKiB": 556.5,
       "gzipKiB": 170.1,
-      "budgetKiB": 200,
+      "budgetKiB": 190,
       "over": false,
       "forbidden": []
     }

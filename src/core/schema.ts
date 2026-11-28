@@ -5,15 +5,8 @@ import type { Origin } from "./origin";
  * PROPOSAL — what an AI model may return. It is untrusted input.
  * Deliberately contains no field that asserts verification.
  */
-export const TASK_KINDS = [
-  "action",
-  "document",
-  "payment",
-  "deadline",
-  "condition",
-  "exemption",
-  "information",
-] as const;
+import { TASK_KINDS } from "./json-schema";
+export { PROPOSAL_JSON_SCHEMA, TASK_KINDS } from "./json-schema";
 
 const claimText = z.object({ text: z.string().trim().min(1).max(80) });
 
@@ -41,34 +34,7 @@ export const ProposalSchema = z.object({
 export type ProposedTask = z.infer<typeof ProposedTaskSchema>;
 export type Proposal = z.infer<typeof ProposalSchema>;
 
-/** JSON Schema handed to the model (cloud: responseJsonSchema, device: responseConstraint). */
-export const PROPOSAL_JSON_SCHEMA = {
-  type: "object",
-  properties: {
-    tasks: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          id: { type: "string" },
-          order: { type: "integer" },
-          action: { type: "string" },
-          kind: { type: "string", enum: [...TASK_KINDS] },
-          mandatory: { type: "boolean" },
-          deadline: { type: "string", enum: ["stated", "not_stated", "not_applicable"] },
-          dates: { type: "array", items: { type: "object", properties: { text: { type: "string" } }, required: ["text"] } },
-          amounts: { type: "array", items: { type: "object", properties: { text: { type: "string" } }, required: ["text"] } },
-          condition: { type: "string" },
-          quote: { type: "string" },
-          explanation: { type: "string" },
-        },
-        required: ["id", "order", "action", "kind", "mandatory", "deadline", "dates", "amounts", "quote", "explanation"],
-      },
-    },
-    unknowns: { type: "array", items: { type: "string" } },
-  },
-  required: ["tasks", "unknowns"],
-} as const;
+
 
 /* ------------------------------------------------------------------ */
 /* VERIFIED PLAN — produced only by src/core/verify.ts               */

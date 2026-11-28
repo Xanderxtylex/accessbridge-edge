@@ -16,7 +16,7 @@ const APP = path.join(ROOT, ".next/server/app");
 const STATIC = path.join(ROOT, ".next");
 
 /** gzip KiB budgets for up-front JS. Any route not listed uses DEFAULT. */
-const BUDGET_KIB = { "/": 260, DEFAULT: 200 };
+const BUDGET_KIB = { "/": 210, DEFAULT: 190 };
 /** Up-front scripts must not contain these engines (they load on demand). */
 const FORBIDDEN = [
   // Markers found only inside the libraries (checked against the built lazy chunks on 2026-11-28), not in our
