@@ -8,11 +8,11 @@ import { preloadOcr, recognise } from "@/ai/ocr";
 import { readPdf } from "@/ai/pdf";
 import { type QueuedItem, clearQueue, enqueue, listQueued, removeQueued } from "@/ai/queue";
 import { SAMPLES, sampleProvider, selectSample } from "@/ai/sample";
-import { DEFAULT_CHUNK_CAP } from "@/core/chunk";
 import { type FactSheet, extractFacts } from "@/core/facts";
 import { NOTICE_MAX } from "@/core/notice";
 import { DISCLOSURE_TEXT, type Processing, type SdkMode, recoveryFor, route, routeMedia } from "@/core/router";
-import { type AnalysisOk, type AnalysisResult, analyseNotice, describeForLog, gapSummary, recheckGaps } from "@/workflow/analyse";
+import { type AnalysisOk, type AnalysisResult, analyseNotice, analyseWithMethod, describeForLog, gapSummary, recheckGaps } from "@/workflow/analyse";
+import { DEFAULT_DEVICE_METHOD, type DeviceMethod } from "@/core/sentences";
 import { BasicMode } from "./BasicMode";
 import { DisplaySettings } from "./DisplaySettings";
 import { type InputTab, InputPanel } from "./InputPanel";
@@ -64,6 +64,7 @@ export function AccessBridgeApp() {
   const [source, setSource] = useState<Source>("sample");
   const [sampleId, setSampleId] = useState<(typeof SAMPLES)[number]["id"]>("clean");
   const [processing, setProcessing] = useState<Processing>("auto");
+  const [deviceMethod, setDeviceMethod] = useState<Exclude<DeviceMethod, "single">>(DEFAULT_DEVICE_METHOD);
   const [cloudConsent, setCloudConsent] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState<number | null>(null);
@@ -180,7 +181,7 @@ export function AccessBridgeApp() {
       setProgress(0);
       announce("Preparing the on-device model. This can take several minutes the first time.");
       try {
-        await prepareDeviceModel((f) => setProgress(f), mode);
+        await prepareDeviceModel((f) => setProgress(f), mode, chunked && deviceMethod === "sentence" ? "sentence" : "plan");
       } catch {
         /* the run below reports what actually happened */
       }
@@ -188,7 +189,7 @@ export function AccessBridgeApp() {
     }
     setPhase("analysing");
     announce(usesDevice(mode) ? "Analysing your notice on this device. Please wait." : "Analysing your notice in the cloud. Please wait.");
-    const r = await analyseNotice(
+    const r = await analyseWithMethod(
       notice,
       providerFor(mode),
       {
@@ -196,13 +197,13 @@ export function AccessBridgeApp() {
         preference: mode === "only_in_cloud" ? "cloud_only" : "prefer_on_device",
         onChunk: (done, total) => {
           if (total > 1 && done < total) {
-            const m = `Analysed part ${done} of ${total}.`;
+            const m = chunked && deviceMethod === "sentence" ? `Checked sentence ${done} of ${total}.` : `Analysed part ${done} of ${total}.`;
             setChunkProgress(m);
             announce(m);
           }
         },
       },
-      chunked ? DEFAULT_CHUNK_CAP : undefined,
+      chunked ? deviceMethod : "single",
     );
     finish(r, mode);
   };
@@ -549,6 +550,15 @@ export function AccessBridgeApp() {
               <input id="proc-cloud" type="radio" name="proc" checked={processing === "cloud"} onChange={() => setProcessing("cloud")} />
               <label htmlFor="proc-cloud">Cloud only (your notice text is sent to Google)</label>
             </div>
+            {processing !== "cloud" && (
+              <div className="field-row">
+                <label htmlFor="device-method">On-device method: </label>
+                <select id="device-method" value={deviceMethod} onChange={(e) => setDeviceMethod(e.target.value as "sentence" | "chunk")}>
+                  <option value="sentence">Sentence by sentence</option>
+                  <option value="chunk">In parts</option>
+                </select>
+              </div>
+            )}
             {processing === "auto" && (
               <div className="field-row">
                 <input id="cloud-consent" type="checkbox" checked={cloudConsent} onChange={(e) => setCloudConsent(e.target.checked)} />

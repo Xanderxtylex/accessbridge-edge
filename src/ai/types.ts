@@ -25,6 +25,8 @@ export interface AnalyseOptions {
 export interface InferenceProvider {
   readonly id: "firebase-hybrid" | "sample";
   analyse(notice: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
+  /** Sentence mode: one candidate sentence per single-turn prompt; rawText is a small JSON answer. */
+  analyseSentence?(sentence: string, title: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
 }
 
 export type InferenceErrorCode =

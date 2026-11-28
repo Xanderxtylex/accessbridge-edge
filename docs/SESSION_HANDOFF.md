@@ -2,6 +2,16 @@
 
 Written Sat 28 Nov 2026, 14:07 WAT. A fresh session reads this first, then `CLAUDE.md`, `docs/engineering/IMPLEMENTATION_LEDGER.md` and `docs/engineering/EVIDENCE_REGISTER.md`.
 
+## Progress log (session from 14:09 WAT, brief "A–E")
+- **A. Sentence mode (code, unit-tested, NOT deployed):**
+  - `src/core/sentences.ts` picks candidate sentences by code, builds the per-sentence prompt and schema `{isStep, action, condition}`, and builds each step (the quote is the sentence; values, kind and mandatory come from the sentence).
+  - `analyseBySentence` / `analyseWithMethod` and `Unturned` ("Sentences not turned into steps") are in `src/workflow/analyse.ts`.
+  - The provider's `analyseSentence` uses one cached model per kind and mode.
+  - UI: an "On-device method" select (sentence / in parts); Results lists the unturned sentences.
+  - Tests: `tests/unit/sentences.test.ts`. Every hand label of the 4 eval notices lies inside a candidate sentence.
+  - `DEFAULT_DEVICE_METHOD` is provisionally `sentence`, pending eval B.
+- Owner cloud badge: the brief left it blank ("___"), so it is **not recorded yet**.
+
 ## Rules in force
 The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
 - The product is now **AccessBridge Edge**: global and English-only at launch.

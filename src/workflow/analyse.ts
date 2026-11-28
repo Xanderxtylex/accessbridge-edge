@@ -5,12 +5,14 @@ import {
   type ChunkRun,
   type OriginCounts,
   chunkNotice,
+  DEFAULT_CHUNK_CAP,
   countOrigins,
   gapChunks,
   mergeRuns,
   overallOrigin,
 } from "@/core/chunk";
 import { validateNotice } from "@/core/notice";
+import { type Candidate, candidateSentences, type DeviceMethod, noticeTitle, parseSentenceAnswer, taskFromSentence } from "@/core/sentences";
 import type { Origin } from "@/core/origin";
 import type { VerifiedPlan } from "@/core/schema";
 import { verifyProposal } from "@/core/verify";
@@ -27,6 +29,18 @@ export interface AnalysisOk {
   latencyMs: number;
   chunks: Chunk[];
   runs: ChunkRun[];
+  /** How the notice was split for the model. */
+  method: DeviceMethod;
+  /** Sentence mode only: candidate sentences that produced no accepted step, so omissions are never silent. */
+  unturned?: Unturned[];
+}
+
+export interface Unturned {
+  sentence: string;
+  span: { start: number; end: number };
+  reason: "not_a_step" | "failed" | "rejected";
+  /** Plain-language reason. */
+  message: string;
 }
 
 export type AnalysisResult =
@@ -52,7 +66,7 @@ async function runChunk(chunk: Chunk, total: number, provider: InferenceProvider
 }
 
 /** Merge every run, verify the merged plan against the FULL notice, and attach each step's runtime origin. */
-export function finalize(notice: string, chunks: Chunk[], runs: ChunkRun[]): AnalysisOk {
+export function finalize(notice: string, chunks: Chunk[], runs: ChunkRun[], method: DeviceMethod = chunks.length > 1 ? "chunk" : "single"): AnalysisOk {
   const { proposal, originById } = mergeRuns(runs);
   const plan = verifyProposal(notice, proposal);
   for (const t of plan.tasks) t.origin = originById[t.id] ?? null;
@@ -68,7 +82,79 @@ export function finalize(notice: string, chunks: Chunk[], runs: ChunkRun[]): Ana
     latencyMs: runs.reduce((s, r) => s + r.latencyMs, 0),
     chunks,
     runs,
+    method,
+    unturned: method === "sentence" ? findUnturned(chunks, runs, plan) : undefined,
   };
+}
+
+const within = (s: { start: number; end: number }, c: { start: number; end: number }) => s.start < c.end && c.start < s.end;
+
+/** Every candidate sentence with no accepted step over it, with the reason. Uses the LATEST run for each sentence. */
+export function findUnturned(chunks: Chunk[], runs: ChunkRun[], plan: VerifiedPlan): Unturned[] {
+  const out: Unturned[] = [];
+  for (const c of chunks) {
+    const accepted = plan.tasks.some((t) => t.evidence.status !== "unsupported" && t.evidence.span && within(t.evidence.span, c));
+    if (accepted) continue;
+    const run = [...runs].reverse().find((r) => r.chunk.index === c.index);
+    const span = { start: c.start, end: c.end };
+    if (!run || run.error)
+      out.push({ sentence: c.text, span, reason: "failed", message: `This sentence could not be analysed${run?.error ? ` (${run.error.message})` : ""}.` });
+    else if (run.proposal && run.proposal.tasks.length > 0)
+      out.push({ sentence: c.text, span, reason: "rejected", message: "A step was proposed for this sentence but did not pass the checks." });
+    else out.push({ sentence: c.text, span, reason: "not_a_step", message: "The AI judged that this sentence is not a step." });
+  }
+  return out;
+}
+
+async function runSentence(c: Candidate, title: string, provider: InferenceProvider, options: AnalyseOptions): Promise<ChunkRun> {
+  try {
+    const outcome = await provider.analyseSentence!(c.text, title, options);
+    const parsed = parseSentenceAnswer(outcome.rawText);
+    if (!parsed.ok)
+      return { chunk: c, origin: outcome.origin, latencyMs: outcome.latencyMs, proposal: null, error: { code: parsed.code, message: parsed.message } };
+    const task = taskFromSentence(c, parsed.answer);
+    return { chunk: c, origin: outcome.origin, latencyMs: outcome.latencyMs, proposal: { tasks: task ? [task] : [], unknowns: [] } };
+  } catch (e) {
+    const err =
+      e instanceof InferenceError
+        ? { code: e.code, message: e.userMessage, diagnostic: e.diagnostic }
+        : { code: "PROVIDER_ERROR", message: "The analysis could not be completed." };
+    return { chunk: c, origin: null, latencyMs: 0, proposal: null, error: err };
+  }
+}
+
+/**
+ * Sentence mode: code picks candidate sentences; the model judges each one in its own single-turn prompt, one after
+ * another; code builds each step (the quote is the sentence) and the full verifier checks the merged plan.
+ * Never throws.
+ */
+export async function analyseBySentence(rawNotice: string, provider: InferenceProvider, options: AnalyseOptions): Promise<AnalysisResult> {
+  const v = validateNotice(rawNotice);
+  if (!v.ok) return { ok: false, stage: "input", code: v.code, message: v.message };
+  if (!provider.analyseSentence) return analyseNotice(rawNotice, provider, options, DEFAULT_CHUNK_CAP);
+  const candidates = candidateSentences(v.text);
+  const title = noticeTitle(v.text, candidates);
+  const runs: ChunkRun[] = [];
+  for (const c of candidates) {
+    if (options.signal.aborted) break;
+    const run = await runSentence(c, title, provider, options);
+    runs.push(run);
+    options.onChunk?.(runs.length, candidates.length);
+    if (run.error && STOP_CODES.includes(run.error.code))
+      return { ok: false, stage: "inference", code: run.error.code, message: run.error.message, diagnostic: run.error.diagnostic };
+  }
+  if (options.signal.aborted) return { ok: false, stage: "inference", code: "CANCELLED", message: "The analysis was cancelled." };
+  if (runs.length > 0 && runs.every((r) => r.error)) {
+    const first = runs[0];
+    return { ok: false, stage: first.origin ? "parse" : "inference", code: first.error!.code, message: first.error!.message, diagnostic: first.error!.diagnostic };
+  }
+  return finalize(v.text, candidates, runs, "sentence");
+}
+
+/** Dispatch on the on-device extraction method. */
+export function analyseWithMethod(rawNotice: string, provider: InferenceProvider, options: AnalyseOptions, method: DeviceMethod, chunkCap = DEFAULT_CHUNK_CAP) {
+  if (method === "sentence") return analyseBySentence(rawNotice, provider, options);
+  return analyseNotice(rawNotice, provider, options, method === "chunk" ? chunkCap : undefined);
 }
 
 /**
@@ -109,7 +195,7 @@ export async function analyseNotice(
       diagnostic: first.error!.diagnostic,
     };
   }
-  return finalize(v.text, chunks, runs);
+  return finalize(v.text, chunks, runs, chunkCap ? "chunk" : "single");
 }
 
 /** Send ONLY the chunks tied to gaps to `provider`, merge with the earlier runs and re-verify the whole plan. */
@@ -127,7 +213,7 @@ export async function recheckGaps(prev: AnalysisOk, provider: InferenceProvider,
   if (extra.every((r) => !r.proposal))
     return { ok: false, stage: "inference", code: extra[0].error!.code, message: extra[0].error!.message };
   // Earlier successful runs are kept; earlier failed runs are superseded by the new ones.
-  return finalize(prev.notice, prev.chunks, [...prev.runs.filter((r) => r.proposal), ...extra]);
+  return finalize(prev.notice, prev.chunks, [...prev.runs.filter((r) => r.proposal), ...extra], prev.method);
 }
 
 /** What a gap re-check would send, for the pre-send disclosure. */
@@ -144,7 +230,9 @@ export function describeForLog(r: AnalysisResult): Record<string, unknown> {
         origin: r.origin,
         originCounts: r.originCounts,
         latencyMs: r.latencyMs,
+        method: r.method,
         chunks: r.chunks.length,
+        unturned: r.unturned?.length,
         failedChunks: r.runs.filter((x) => x.error).length,
         status: r.plan.status,
         counts: r.plan.counts,

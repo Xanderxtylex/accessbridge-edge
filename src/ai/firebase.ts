@@ -8,6 +8,7 @@ import {
   type InferenceProvider,
 } from "./types";
 import { PROPOSAL_JSON_SCHEMA } from "@/core/schema";
+import { buildSentencePrompt, SENTENCE_JSON_SCHEMA } from "@/core/sentences";
 
 const REQUEST_TIMEOUT_MS = 60_000;
 /** On-device inference is slower (measured 2026-11-28: one 2-part notice took > 60 s per part); allow more time. */
@@ -54,7 +55,7 @@ export function diagnose(e: unknown): string {
 }
 
 /** Initialise Firebase, App Check and the hybrid model lazily, in the browser only. */
-type ModelKind = "plan" | "transcribe";
+export type ModelKind = "plan" | "sentence" | "transcribe";
 
 const TRANSCRIBE_INSTRUCTION =
   "Transcribe ALL text in the attached image or audio exactly as written or spoken, in reading order. Keep dates, amounts, " +
@@ -118,6 +119,7 @@ async function getModel(mode: SdkMode, kind: ModelKind = "plan"): Promise<Genera
         },
         inCloudParams: { model: cfg.cloudModel, systemInstruction: TRANSCRIBE_INSTRUCTION, generationConfig: { temperature: 0 } },
       });
+    const schema = kind === "sentence" ? SENTENCE_JSON_SCHEMA : PROPOSAL_JSON_SCHEMA;
     return ai.getGenerativeModel(aiInstance, {
       mode: ai.InferenceMode[MODE_KEY[mode]],
       onDeviceParams: {
@@ -125,15 +127,15 @@ async function getModel(mode: SdkMode, kind: ModelKind = "plan"): Promise<Genera
           expectedInputs: [{ type: "text", languages: ["en"] }],
           expectedOutputs: [{ type: "text", languages: ["en"] }],
         },
-        promptOptions: { responseConstraint: PROPOSAL_JSON_SCHEMA },
+        promptOptions: { responseConstraint: schema },
       },
       inCloudParams: {
         model: cfg.cloudModel,
-        systemInstruction: SYSTEM_INSTRUCTION,
+        ...(kind === "plan" ? { systemInstruction: SYSTEM_INSTRUCTION } : {}),
         generationConfig: {
           temperature: 0,
           responseMimeType: "application/json",
-          responseJsonSchema: PROPOSAL_JSON_SCHEMA as unknown as Record<string, unknown>,
+          responseJsonSchema: schema as unknown as Record<string, unknown>,
         },
       },
     });
@@ -212,56 +214,58 @@ function abortable<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
+/** One single-turn prompt; origin from the SDK's inferenceSource, never assumed. */
+async function runPrompt(mode: SdkMode, kind: ModelKind, prompt: string, signal: AbortSignal): Promise<AnalyseOutcome> {
+  // Installed SDK (13.4.0, callCloudOrDevice): with NO LanguageModel global there is no Chrome adapter and the
+  // request goes to the CLOUD even in ONLY_ON_DEVICE mode. Refuse instead, so a device-only request never leaves.
+  if (mode === "only_on_device" && typeof (globalThis as { LanguageModel?: unknown }).LanguageModel === "undefined")
+    throw new InferenceError("DEVICE_UNAVAILABLE", "This browser cannot run the on-device model. Nothing was sent.");
+  const model = await getModel(mode, kind);
+  const started = performance.now();
+  const timeoutSignal = AbortSignal.timeout(timeoutFor(mode));
+  try {
+    const result = await abortable(model.generateContent(prompt, { timeout: timeoutFor(mode) }), AbortSignal.any([signal, timeoutSignal]));
+    const source = result.response.inferenceSource;
+    // The origin is whatever the SDK reports. If it reports nothing we cannot claim either.
+    let origin: InferenceOrigin;
+    if (source === "on_device") origin = "on_device";
+    else if (source === "in_cloud") origin = "in_cloud";
+    else
+      throw new InferenceError(
+        "PROVIDER_ERROR",
+        "The AI service did not report where the analysis ran, so the result was discarded rather than mislabelled.",
+      );
+    return { rawText: result.response.text(), origin, latencyMs: Math.round(performance.now() - started) };
+  } catch (e) {
+    if (timeoutSignal.aborted && !signal.aborted)
+      throw new InferenceError("TIMEOUT", "The analysis took too long and was stopped. Try again or use a shorter notice.", {
+        cause: e,
+        diagnostic: diagnose(e),
+      });
+    const mapped = mapError(e);
+    // In device-only mode nothing goes to the cloud, so cloud-style labels ("quota", "App Check") would mislead:
+    // e.g. Chrome reports a model download blocked by disk space as a QuotaExceededError.
+    if (mode === "only_on_device" && mapped.code !== "CANCELLED" && !(e instanceof InferenceError))
+      throw new InferenceError(
+        "DEVICE_UNAVAILABLE",
+        "This device could not complete the analysis with its on-device model. Nothing was sent to the cloud.",
+        { cause: e, diagnostic: mapped.diagnostic },
+      );
+    throw mapped;
+  }
+}
+
 /** Provider for a fixed SDK mode, or (no argument) the mode derived from the user's preference. */
 export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
   return {
     id: "firebase-hybrid",
-    async analyse(notice, { signal, preference, part }): Promise<AnalyseOutcome> {
-      const mode = fixedMode ?? modeFromPreference(preference);
-      // Installed SDK (13.4.0, callCloudOrDevice): with NO LanguageModel global there is no Chrome adapter and the
-      // request goes to the CLOUD even in ONLY_ON_DEVICE mode. Refuse instead, so a device-only request never leaves.
-      if (mode === "only_on_device" && typeof (globalThis as { LanguageModel?: unknown }).LanguageModel === "undefined")
-        throw new InferenceError("DEVICE_UNAVAILABLE", "This browser cannot run the on-device model. Nothing was sent.");
-      const model = await getModel(mode);
-      const started = performance.now();
-      const timeoutSignal = AbortSignal.timeout(timeoutFor(mode));
-      try {
-        const result = await abortable(
-          model.generateContent(
-            // On-device (single-turn) has no systemInstruction channel, so the rules travel in the prompt too.
-            `${SYSTEM_INSTRUCTION}\n\n${buildUserPrompt(notice, part)}`,
-            { timeout: timeoutFor(mode) },
-          ),
-          AbortSignal.any([signal, timeoutSignal]),
-        );
-        const source = result.response.inferenceSource;
-        // The origin is whatever the SDK reports. If it reports nothing we cannot claim either.
-        let origin: InferenceOrigin;
-        if (source === "on_device") origin = "on_device";
-        else if (source === "in_cloud") origin = "in_cloud";
-        else
-          throw new InferenceError(
-            "PROVIDER_ERROR",
-            "The AI service did not report where the analysis ran, so the result was discarded rather than mislabelled.",
-          );
-        return { rawText: result.response.text(), origin, latencyMs: Math.round(performance.now() - started) };
-      } catch (e) {
-        if (timeoutSignal.aborted && !signal.aborted)
-          throw new InferenceError("TIMEOUT", "The analysis took too long and was stopped. Try again or use a shorter notice.", {
-            cause: e,
-            diagnostic: diagnose(e),
-          });
-        const mapped = mapError(e);
-        // In device-only mode nothing goes to the cloud, so cloud-style labels ("quota", "App Check") would mislead:
-        // e.g. Chrome reports a model download blocked by disk space as a QuotaExceededError.
-        if (mode === "only_on_device" && mapped.code !== "CANCELLED" && !(e instanceof InferenceError))
-          throw new InferenceError(
-            "DEVICE_UNAVAILABLE",
-            "This device could not complete the analysis with its on-device model. Nothing was sent to the cloud.",
-            { cause: e, diagnostic: mapped.diagnostic },
-          );
-        throw mapped;
-      }
+    analyse(notice, { signal, preference, part }) {
+      // On-device (single-turn) has no systemInstruction channel, so the rules travel in the prompt too.
+      return runPrompt(fixedMode ?? modeFromPreference(preference), "plan", `${SYSTEM_INSTRUCTION}\n\n${buildUserPrompt(notice, part)}`, signal);
+    },
+    analyseSentence(sentence, title, { signal, preference }) {
+      // One prepared model instance (cached per kind and mode); each prompt is a fresh single-turn session.
+      return runPrompt(fixedMode ?? modeFromPreference(preference), "sentence", buildSentencePrompt(sentence, title), signal);
     },
   };
 }

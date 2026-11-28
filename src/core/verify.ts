@@ -33,10 +33,10 @@ import { normalizeSimple, normalizeWithMap, toOriginalSpan } from "./text";
 /* Sentence analysis of the SOURCE notice (independent of the model)    */
 /* ------------------------------------------------------------------ */
 
-const MANDATORY = /\b(must|required|requires?|compulsory|mandatory|shall|obligatory|need to|have to|is a must)\b/;
-const NEG_MANDATORY = /\b(not|no longer|never|isn't|is not)\b[^.\n]{0,20}\b(required|compulsory|mandatory|necessary|must)\b/;
+export const MANDATORY = /\b(must|required|requires?|compulsory|mandatory|shall|obligatory|need to|have to|is a must)\b/;
+export const NEG_MANDATORY =/\b(not|no longer|never|isn't|is not)\b[^.\n]{0,20}\b(required|compulsory|mandatory|necessary|must)\b/;
 const OPTIONAL = /\b(optional|may choose|if you wish|if you want|voluntary|at your discretion)\b/;
-const EXEMPT = /\b(exempt|exempted|exemption|exemptions|except|unless|waived|waiver|does not apply|do not apply|not applicable to|excluded)\b/;
+export const EXEMPT =/\b(exempt|exempted|exemption|exemptions|except|unless|waived|waiver|does not apply|do not apply|not applicable to|excluded)\b/;
 const FEE_WORDS = /\b(fee|fees|pay|payment|tuition|levy|charge|charges|dues)\b/;
 const DEADLINE_CUE = /\b(deadline|before|by|not later than|no later than|closes?|closing|last day|on or before|until|due|latest)\b/;
 const LATE_CUE = /\b(late|extended|extension|after|penalty|reopen|reopens|reopened)\b/;

@@ -118,10 +118,17 @@ export function Results({ result, ref, recheck }: { result: Ok; ref?: Ref<HTMLDi
           {origin !== "sample" && <> · {latencyMs.toLocaleString()} ms</>}
         </p>
         <p className="help" style={{ margin: "0.3rem 0 0" }}>{originInfo.privacy}</p>
-        {result.chunks.length > 1 && (
+        {result.method === "sentence" ? (
           <p className="help" style={{ margin: "0.3rem 0 0" }}>
-            Your notice was analysed in {result.chunks.length} parts, one after another. Every step was then checked against the whole notice.
+            Code picked {result.chunks.length} sentence(s) that may hold a step. The AI looked at each one on its own, and every step was then checked
+            against the whole notice.
           </p>
+        ) : (
+          result.chunks.length > 1 && (
+            <p className="help" style={{ margin: "0.3rem 0 0" }}>
+              Your notice was analysed in {result.chunks.length} parts, one after another. Every step was then checked against the whole notice.
+            </p>
+          )
         )}
         {failedRuns.length > 0 && (
           <p style={{ margin: "0.3rem 0 0" }}>
@@ -160,6 +167,20 @@ export function Results({ result, ref, recheck }: { result: Ok; ref?: Ref<HTMLDi
             {plan.omissions.map((o, i) => (
               <li key={i}>
                 “{o.sentence}” — {o.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {result.unturned && result.unturned.length > 0 && (
+        <div className="banner warn" role="region" aria-label="Sentences not turned into steps">
+          <h3>Sentences not turned into steps</h3>
+          <p style={{ marginTop: 0 }}>Code flagged these sentences as possibly important, but no checked step came from them. Read them yourself.</p>
+          <ul>
+            {result.unturned.map((u, i) => (
+              <li key={i}>
+                “{u.sentence}” — {u.message}
               </li>
             ))}
           </ul>
