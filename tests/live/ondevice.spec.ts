@@ -114,9 +114,30 @@ test("re-check missing items in the cloud: only gap parts sent, Mixed label", as
 });
 
 test("dev eval (/dev/eval on a local dev server): capture results JSON", async ({ page }) => {
-  test.setTimeout(60 * 60_000);
+  test.setTimeout(150 * 60_000);
   const port = 3300;
   let server: ChildProcess | null = null;
+  // EVAL_CASES / EVAL_CONFIGS (comma-separated ids) narrow the matrix; default is the runner's selection.
+  const caseIds = process.env.EVAL_CASES?.split(",").filter(Boolean);
+  const configIds = process.env.EVAL_CONFIGS?.split(",").filter(Boolean);
+  const out = path.join(ROOT, `docs/submission/evidence/eval-${day}${process.env.EVAL_TAG ? `.${process.env.EVAL_TAG}` : ""}.json`);
+  const net = watchNetwork(page);
+  const perRow: { row: number; generateContent: number[] }[] = [];
+  let saved = 0;
+  let lastCount = 0;
+  // Saves after every new row, so a timeout or crash never loses finished rows.
+  const save = async () => {
+    const text = await page.locator("pre").textContent().catch(() => null);
+    if (!text) return;
+    const data = JSON.parse(text) as { rows: unknown[] };
+    if (data.rows.length === saved) return;
+    for (let i = saved; i < data.rows.length; i++) {
+      perRow.push({ row: i, generateContent: net.generateContent.slice(lastCount) });
+      lastCount = net.generateContent.length;
+    }
+    saved = data.rows.length;
+    writeFileSync(out, JSON.stringify({ ...data, generateContentPerRow: perRow, generateContentTotal: net.generateContent.length }, null, 2) + "\n");
+  };
   try {
     server = spawn("npx", ["next", "dev", "-p", String(port)], { cwd: ROOT, shell: true, stdio: "ignore" });
     await expect
@@ -124,13 +145,26 @@ test("dev eval (/dev/eval on a local dev server): capture results JSON", async (
       .toBe(200);
     await page.goto(`http://localhost:${port}/dev/eval`);
     await expect(page.getByText(/On-device model: available/)).toBeVisible({ timeout: 60_000 });
+    if (caseIds)
+      for (const box of await page.locator('input[id^="case-"]').all())
+        await box.setChecked(caseIds.includes((await box.getAttribute("id"))!.slice(5)));
+    if (configIds)
+      for (const box of await page.locator('input[id^="cfg-"]').all())
+        await box.setChecked(configIds.includes((await box.getAttribute("id"))!.slice(4)));
     await page.getByRole("button", { name: "Run selected" }).click();
     await expect(page.getByRole("status")).toHaveText(/Preparing|Running/, { timeout: 30_000 });
-    await expect(page.getByRole("status")).toHaveText(/^\d+ result\(s\)\.$/, { timeout: 55 * 60_000 });
-    const json = await page.locator("pre").textContent();
-    writeFileSync(path.join(ROOT, `docs/submission/evidence/eval-${day}.json`), (json ?? "{}") + "\n");
-    expect(JSON.parse(json ?? "{}").rows.length).toBeGreaterThan(0);
+    const status = page.getByRole("status");
+    const deadline = Date.now() + 145 * 60_000;
+    while (Date.now() < deadline) {
+      await save();
+      if (/^\d+ result\(s\)\.$/.test(((await status.textContent()) ?? "").trim())) break;
+      await page.waitForTimeout(5000);
+    }
+    await save();
+    expect(saved).toBeGreaterThan(0);
+    expect(net.generateContent, "Auto runs on a ready device must make no cloud requests").toHaveLength(0);
   } finally {
+    await save().catch(() => {});
     if (server?.pid) spawn("taskkill", ["/pid", String(server.pid), "/T", "/F"], { shell: true, stdio: "ignore" });
   }
 });

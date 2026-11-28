@@ -6,7 +6,8 @@ import { prepareDeviceModel, providerFor } from "@/ai/firebase";
 import { scorePlan } from "@/core/evalscore";
 import type { SdkMode } from "@/core/router";
 import { EVAL_CASES } from "@/fixtures/eval";
-import { analyseNotice } from "@/workflow/analyse";
+import type { DeviceMethod } from "@/core/sentences";
+import { analyseWithMethod } from "@/workflow/analyse";
 
 // ACCESSBRIDGE_DEV_PROBE — the eval route must never appear in a production build (scripts/scan-secrets.mjs).
 
@@ -14,15 +15,18 @@ interface Config {
   id: string;
   label: string;
   mode: SdkMode;
+  method: DeviceMethod;
   cap?: number;
 }
 
 const CONFIGS: Config[] = [
-  { id: "device-single", label: "On device, single-shot", mode: "only_on_device" },
-  { id: "device-c300", label: "On device, chunked, cap 300", mode: "only_on_device", cap: 300 },
-  { id: "device-c600", label: "On device, chunked, cap 600", mode: "only_on_device", cap: 600 },
-  { id: "device-c900", label: "On device, chunked, cap 900", mode: "only_on_device", cap: 900 },
-  { id: "cloud-single", label: "Cloud, single-shot (sends the synthetic notice to Google)", mode: "only_in_cloud" },
+  { id: "auto-single", label: "Auto, single-shot", mode: "prefer_on_device", method: "single" },
+  { id: "auto-chunk600", label: "Auto, chunk mode, cap 600", mode: "prefer_on_device", method: "chunk", cap: 600 },
+  { id: "auto-sentence", label: "Auto, sentence mode", mode: "prefer_on_device", method: "sentence" },
+  { id: "device-single", label: "On device only, single-shot", mode: "only_on_device", method: "single" },
+  { id: "device-c300", label: "On device only, chunked, cap 300", mode: "only_on_device", method: "chunk", cap: 300 },
+  { id: "device-c900", label: "On device only, chunked, cap 900", mode: "only_on_device", method: "chunk", cap: 900 },
+  { id: "cloud-single", label: "Cloud, single-shot (sends the synthetic notice to Google)", mode: "only_in_cloud", method: "single" },
 ];
 
 interface Row {
@@ -32,6 +36,9 @@ interface Row {
   ok: boolean;
   errorCode?: string;
   chunks?: number;
+  wallMs?: number;
+  cloudRuns?: number;
+  unturned?: number;
   chunkLatencyMs?: number[];
   totalMs?: number;
   failedChunks?: number;
@@ -50,7 +57,7 @@ export function EvalRunner() {
   const [device, setDevice] = useState("checking…");
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string[]>(["device-single", "device-c300", "device-c600", "device-c900"]);
+  const [selected, setSelected] = useState<string[]>(["auto-single", "auto-chunk600", "auto-sentence"]);
   const [cases, setCases] = useState<string[]>(EVAL_CASES.map((c) => c.id));
 
   useEffect(() => {
@@ -60,13 +67,16 @@ export function EvalRunner() {
   const runOne = async (caseId: string, cfg: Config): Promise<Row> => {
     const c = EVAL_CASES.find((x) => x.id === caseId)!;
     const at = new Date().toISOString();
-    const r = await analyseNotice(
+    const t0 = performance.now();
+    const r = await analyseWithMethod(
       c.notice,
       providerFor(cfg.mode),
       { signal: new AbortController().signal, preference: cfg.mode === "only_in_cloud" ? "cloud_only" : "prefer_on_device" },
+      cfg.method,
       cfg.cap,
     );
-    if (!r.ok) return { at, caseId, config: cfg.id, ok: false, errorCode: r.code };
+    const wallMs = Math.round(performance.now() - t0);
+    if (!r.ok) return { at, caseId, config: cfg.id, ok: false, errorCode: r.code, wallMs };
     const s = scorePlan(c.notice, c.labels, r.plan);
     return {
       at,
@@ -74,6 +84,9 @@ export function EvalRunner() {
       config: cfg.id,
       ok: true,
       chunks: r.chunks.length,
+      wallMs,
+      cloudRuns: r.runs.filter((x) => x.origin === "in_cloud").length,
+      unturned: r.unturned?.length,
       chunkLatencyMs: r.runs.map((x) => x.latencyMs),
       totalMs: r.latencyMs,
       failedChunks: r.runs.filter((x) => x.error).length,
@@ -93,7 +106,11 @@ export function EvalRunner() {
     setBusy("Preparing the on-device model…");
     try {
       // Inside the click: the device model must be initialised from a user gesture.
-      await prepareDeviceModel(() => {}, "only_on_device");
+      const modes = [...new Set(CONFIGS.filter((x) => selected.includes(x.id) && x.mode !== "only_in_cloud").map((x) => x.mode))];
+      for (const m of modes) {
+        await prepareDeviceModel(() => {}, m, "plan");
+        await prepareDeviceModel(() => {}, m, "sentence");
+      }
     } catch {
       /* rows will show the failure */
     }
@@ -110,7 +127,7 @@ export function EvalRunner() {
 
   return (
     <main id="main" className="shell" data-testid="ACCESSBRIDGE_DEV_PROBE">
-      <h1>Dev eval: single-shot vs chunked (development builds only)</h1>
+      <h1>Dev eval: single-shot vs chunk vs sentence mode (development builds only)</h1>
       <p>
         Synthetic, hand-labelled notices. Metadata only is shown and copied: no model output text. On-device model: <strong>{device}</strong>
       </p>
@@ -159,7 +176,7 @@ export function EvalRunner() {
           <caption className="sr-only">Eval results</caption>
           <thead>
             <tr>
-              {["case", "config", "ok/error", "chunks", "per-chunk ms", "total ms", "recall", "pass rate", "tasks s/r/u", "weak quote", "origin per step"].map((h) => (
+              {["case", "config", "ok/error", "chunks", "per-chunk ms", "total ms", "wall ms", "cloud runs", "unturned", "recall", "pass rate", "tasks s/r/u", "weak quote", "origin per step"].map((h) => (
                 <th key={h} scope="col">{h}</th>
               ))}
             </tr>
@@ -173,6 +190,9 @@ export function EvalRunner() {
                 <td>{r.chunks ?? ""}{r.failedChunks ? ` (${r.failedChunks} failed)` : ""}</td>
                 <td>{r.chunkLatencyMs?.join(", ")}</td>
                 <td>{r.totalMs}</td>
+                <td>{r.wallMs}</td>
+                <td>{r.cloudRuns}</td>
+                <td>{r.unturned}</td>
                 <td>{r.covered ? `${r.covered} (${r.recall})` : ""}</td>
                 <td>{r.passRate}</td>
                 <td>{r.ok ? `${r.supported}/${r.needsReview}/${r.unsupported}` : ""}</td>
