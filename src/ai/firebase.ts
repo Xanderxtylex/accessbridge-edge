@@ -10,6 +10,9 @@ import {
 import { PROPOSAL_JSON_SCHEMA } from "@/core/schema";
 
 const REQUEST_TIMEOUT_MS = 60_000;
+/** On-device inference is slower (measured 2026-11-28: one 2-part notice took > 60 s per part); allow more time. */
+const DEVICE_TIMEOUT_MS = 180_000;
+const timeoutFor = (m: SdkMode) => (m === "only_in_cloud" ? REQUEST_TIMEOUT_MS : DEVICE_TIMEOUT_MS);
 
 type GenerativeModel = import("firebase/ai").GenerativeModel;
 type AppCheckInstance = import("firebase/app-check").AppCheck;
@@ -221,13 +224,13 @@ export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
         throw new InferenceError("DEVICE_UNAVAILABLE", "This browser cannot run the on-device model. Nothing was sent.");
       const model = await getModel(mode);
       const started = performance.now();
-      const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+      const timeoutSignal = AbortSignal.timeout(timeoutFor(mode));
       try {
         const result = await abortable(
           model.generateContent(
             // On-device (single-turn) has no systemInstruction channel, so the rules travel in the prompt too.
             `${SYSTEM_INSTRUCTION}\n\n${buildUserPrompt(notice, part)}`,
-            { timeout: REQUEST_TIMEOUT_MS },
+            { timeout: timeoutFor(mode) },
           ),
           AbortSignal.any([signal, timeoutSignal]),
         );
@@ -293,10 +296,10 @@ export async function transcribeMedia(
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   const started = performance.now();
-  const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const timeoutSignal = AbortSignal.timeout(timeoutFor(mode));
   try {
     const result = await abortable(
-      model.generateContent([TRANSCRIBE_INSTRUCTION, { type: "inlineData", inlineData: { mimeType: media.type, data: btoa(bin) } }], { timeout: REQUEST_TIMEOUT_MS }),
+      model.generateContent([TRANSCRIBE_INSTRUCTION, { type: "inlineData", inlineData: { mimeType: media.type, data: btoa(bin) } }], { timeout: timeoutFor(mode) }),
       AbortSignal.any([signal, timeoutSignal]),
     );
     const source = result.response.inferenceSource;

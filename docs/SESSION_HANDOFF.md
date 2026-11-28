@@ -1,52 +1,153 @@
 # Session handoff
 
-Update this at the end of every phase. A fresh session reads this first, then `CLAUDE.md`, the ledger and the evidence register. The owner's amendment of 28 Nov is in force:
-- the product is **AccessBridge Edge**: global and English-first;
-- owner checks are automated;
-- Google-side provisioning is approved;
-- offline-first;
-- all platforms.
+Written Sat 28 Nov 2026, 14:07 WAT. A fresh session reads this first, then `CLAUDE.md`, `docs/engineering/IMPLEMENTATION_LEDGER.md` and `docs/engineering/EVIDENCE_REGISTER.md`.
+
+## Rules in force
+The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
+- The product is now **AccessBridge Edge**: global and English-only at launch.
+- Owner checks are automated. Ask the owner only for things that need their identity, accounts, devices or billing, or the listed approvals.
+- Google-side provisioning is approved.
+- Offline-first (PWA, offline basic mode, offline queue with re-consent).
+- All platforms: PWA everywhere, Android native in Phase 6, and iOS in Phase 6b only if time allows.
+- **Not approved:** making the repo public, rewriting history, paid plans or billing, deleting things, DNS, or any Devpost/YouTube/DSN action.
 
 ## Deadlines (WAT)
-- Feature freeze: Sun 29 Nov 2026, 20:00
-- Submission deadline: Mon 30 Nov 2026, 23:00
+- Feature freeze: **Sun 29 Nov 2026, 20:00**
+- Submission deadline: **Mon 30 Nov 2026, 23:00**
 - Check the clock with `Get-Date` at the start of every phase.
 
-## Deployments
-| Role | Deployment ID | Notes |
-|---|---|---|
-| **Current production** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_9ekJPgUmaMyFXcin8y99V82hpcp3` | Code `4f73106`: Phase 1 plus the negation and date rules. Deployed Sat 28 Nov, 09:26 WAT. Static smoke passed. The cloud-run smoke **failed at attempt 1 with no diagnosis** (see below) |
-| **Rollback target** | `dpl_3RXsxZD5YLZZVAtsJRzmLWRRLbL9` | Code `b12d217` (Phase 1). Scripted checks were clean |
-| Older | `dpl_59zWMHaEzF53XX9mEBU27BhFwxCL` | Code `de3c3d0`. Owner-verified (R11) |
+## Git
+- **HEAD:** the commit that adds this file. The previous commit is `f7e3c14`.
+- **Branch:** `main`.
+- **Committed in the same commit as this file** (until now uncommitted):
+  - `src/ai/firebase.ts`: the on-device request timeout is raised from 60 s to 180 s (`DEVICE_TIMEOUT_MS`). It is **not deployed**.
+  - `tests/live/prod.spec.ts`: a cloud run blocked by App Check in automation is recorded as `BLOCKED_IN_AUTOMATION`, never as a pass. The test asserts on failed checks.
+  - `tests/live/ondevice.spec.ts`: the re-check test handles the App Check block, and the `afterAll` skips writing when there are no runs.
+  - Evidence files: `smoke-dpl_9ekJ…{json,md}` and `ondevice-2026-11-28.run1.{json,md}`.
 
-Production env **names**: 5 × `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY`. Unset: `NEXT_PUBLIC_APPCHECK_DEBUG`, `NEXT_PUBLIC_CLOUD_MODEL`. Never set `VERCEL_OIDC_TOKEN`. Server secrets are not yet in Vercel; they exist only in `.env.local` and will be added in Phase 5.
+## Deployments
+| Role | Deployment ID | Code | Notes |
+|---|---|---|---|
+| **Current production** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_9ekJPgUmaMyFXcin8y99V82hpcp3` | `4f73106` | Phase 1, the negation fix and the ambiguous-date rule. Deployed 09:26 WAT. smoke:prod: static checks PASS; offline F2 PASS with the real model; cloud **blocked in automation**, see below |
+| **Rollback target** | `dpl_3RXsxZD5YLZZVAtsJRzmLWRRLbL9` | `b12d217` | Phase 1. Scripted checks were clean |
+| Older | `dpl_59zWMHaEzF53XX9mEBU27BhFwxCL` | `de3c3d0` | Owner-verified by hand (R11) |
+| Oldest | `dpl_CrV9XcMhRFsFawemGxLdehzYGvc8` | — | Sample-only page |
+
+**Production env names**, recorded here without values:
+- Set: 5 × `NEXT_PUBLIC_FIREBASE_*` and `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY`.
+- Unset by design: `NEXT_PUBLIC_APPCHECK_DEBUG` and `NEXT_PUBLIC_CLOUD_MODEL`.
+- Never set `VERCEL_OIDC_TOKEN`.
+- Server secrets (`GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_B64`) are in `.env.local` only. They are **not** in Vercel yet; that happens in Phase 5, in Production, marked sensitive.
+
+**After every production deploy:**
+1. `npm run verify`
+2. `npx vercel deploy --prod --yes`
+3. `npx vercel inspect accessbridge-ai-rho.vercel.app`
+4. `npm run smoke:prod`
+
+Rollback is pre-authorised on any real failure.
 
 ## Google-side provisioning (done 28 Nov, project `accessbridge-ai-d0776`)
-- **Accounts:** the gcloud and firebase CLIs are logged in as the project owner's account. gcloud's project and the ADC quota project are set.
-- **Firestore:** `(default)` database in `africa-south1`. `firestore.rules` denies all client access (deployed).
-- **APIs:** enabled `firestore`, `apikeys`, `iam` and `firebaserules`. `generativelanguage` was already on.
-- **`GEMINI_API_KEY`:** a key restricted to `generativelanguage.googleapis.com`, in `.env.local`.
-- **Service account:** `accessbridge-edge-firestore@…`, holding `roles/datastore.user` only. Its key is base64-encoded as `FIREBASE_SERVICE_ACCOUNT_B64` in `.env.local`. The temporary key file was deleted.
-- No billing was enabled, no project was created, and IAM was not changed beyond that service account.
+- gcloud is at `%LOCALAPPDATA%\Google\Cloud SDK\google-cloud-sdk\bin\gcloud.cmd` (not on PATH).
+- gcloud and firebase are logged in as the project owner's account. The gcloud project and the ADC quota project are set.
+- Firestore `(default)` database in `africa-south1`. `firestore.rules` denies all client access and is deployed via `firebase.json`.
+- APIs enabled: firestore, apikeys, iam and firebaserules. generativelanguage was already enabled.
+- `GEMINI_API_KEY`: restricted to `generativelanguage.googleapis.com`.
+- Service account `accessbridge-edge-firestore@accessbridge-ai-d0776.iam.gserviceaccount.com`: `roles/datastore.user` only, with one key, stored base64 as `FIREBASE_SERVICE_ACCOUNT_B64` in `.env.local`. The temporary key file is deleted.
+- No billing, no new projects, and no other IAM changes.
 
 ## On-device test automation
-- **Profile:** a dedicated test profile at `%LOCALAPPDATA%\AccessBridgeTestProfile`, launched by `scripts/ondevice/profile.mjs`. The model was downloaded through automation on 28 Nov (about 22 minutes); **no owner step was needed**.
-- **Suites:** `npm run smoke:prod` (alias) and `npm run smoke:ondevice` (real model, re-check, `/dev/eval`). Both write metadata-only evidence to `docs/submission/evidence/`.
+- **Dedicated profile:** `%LOCALAPPDATA%\AccessBridgeTestProfile`, i.e. `C:\Users\Xerxes\AppData\Local\AccessBridgeTestProfile`.
+  - Launched only by `scripts/ondevice/profile.mjs`, with installed Chrome (`channel: "chrome"`), headed.
+  - The launcher refuses the normal Chrome profile.
+- **Model:** Chrome 157's built-in model was downloaded **by automation** (`npm run ondevice:prepare`, about 22 minutes on 28 Nov). It now reports `available`. **No owner step was needed.**
+- **Playwright switch changes**, needed for the model download and use:
+  - `ignoreDefaultArgs`: `--disable-component-update`, `--disable-background-networking`, `--disable-field-trial-config` and `--disable-features`.
+  - Then passes its own `--disable-features` list: Playwright's list **minus `OptimizationHints`**.
+  - Whether all four removals are necessary has not been isolated.
+- **Suites:**
+  - `npm run smoke:prod` runs `tests/live/prod.spec.ts` against the alias and writes `docs/submission/evidence/smoke-<deploymentId>.{json,md}`.
+  - `npm run smoke:ondevice` runs `tests/live/ondevice.spec.ts`: real-model runs on the alias, the re-check, and `/dev/eval` on a local dev server (port 3300).
+  - Use `--grep` to run parts.
+- **Only one Chrome instance per profile:** never run two live suites at once.
+- **Avoid concurrent CPU-heavy work** (builds, e2e) during latency measurements.
 
-## State
-- **Phase 1:** accepted by the owner. Negation fix done (`f19fcfb`).
-- **Part 1:** the ambiguous-date rule is done (`4f73106`).
-- **Phase 1 automated checks: in progress.** `smoke:ondevice` was running at 09:45 WAT.
-- **Phase 2:** groundwork and UI are done but **not yet built or tested in a browser**. Commits: `6cfc7a9`, `e453748`.
-  - Done: PWA, share target, local OCR and PDF, Basic mode, offline queue, input tabs, synthetic flyers and PDFs.
-  - Next: run the e2e suites `tests/e2e/offline.spec.ts` and `inputs.spec.ts`, fix any failures, then run the gate and deploy.
+## Phase order
+1. ~~Phase 0~~ done.
+2. ~~Phase 1~~ accepted by the owner. Negation fix done.
+3. **Now:** finish the automated Phase 1 checks and the eval, then set `DEFAULT_CHUNK_CAP` from the data.
+4. **Phase 2** (web multimodal) together with amendment Part 1 (Edge naming, international samples) and Part 3 (offline-first). Then the gate, deploy and smoke:prod.
+5. **Phase 3:** product UI and the 10-second judge story. Hero, a "Try a WhatsApp flyer" action, the platform matrix, and screenshots at 1440 and 390 px in `artifacts/screenshots/`.
+6. **Phase 4:** voice-first. speechSynthesis controls, grounded Q&A, `.ics` export. Probe `SpeechRecognition` `processLocally` and `available()` before using voice commands. **Multilingual is out of scope** (roadmap only).
+7. **Phase 5:** WhatsApp, a global cloud channel. Test against fixtures until the owner's Meta values exist, then configure the webhook via the Graph API where possible.
+8. **Phase 6:** Android native.
+   - Owner devices: OnePlus 15, Galaxy S21 Ultra, Vivo Y17S. Check each against the official Gemini Nano / AICore list.
+   - Deliver a debug APK.
+   - **Phase 6b:** iOS on GitHub Actions macOS runners, only if time allows before the freeze.
+9. **Phase 7** (from Sun 20:00, no features): licence, README, docs 00–07, history secret scan, Devpost draft, `gh` commands for the owner, and the P0 checklist.
 
-## Open problems
-- **smoke:prod attempt 1:** the cloud run showed no checklist within 60 seconds, and the cause was not captured. The test now records the error banner. Rerun it to decide between a real failure (roll back) and reCAPTCHA scoring the automated browser low.
-- **DevTools issues:** CDP recorded 0 issues on page load in the test profile, and the owner's one issue is still unexamined. It may only appear in the owner's normal profile.
-- **Lagoon City flyers:** the owner mentioned existing flyers, but none were in the repo. New synthetic flyers were generated.
+At the end of every phase:
+- commit;
+- update this file;
+- deploy if the phase touched the web app and is green;
+- write the phase report.
 
-## Next step
-1. Record the Phase 1 live results and the eval, and set `DEFAULT_CHUNK_CAP` from the data.
-2. Rerun the smoke:prod cloud check and diagnose it.
-3. Run the Phase 2 e2e tests, run the gate, deploy, and run smoke:prod.
+## Phase 2: committed but NOT yet fully tested or deployed
+Commits `6cfc7a9`, `e453748` and `6303dff`. The production build compiles (routes `/`, `/_not-found`, `/manifest.webmanifest`).
+- **PWA:**
+  - `src/app/manifest.ts`: standalone display, icons including maskable and `apple-touch-icon`, and a `share_target` for image, PDF and text.
+  - `public/sw.js`: same-origin only. Pages are network-first and static, OCR and pdf.js files are cache-first. `POST /share-target` is stored in cache `ab-edge-shared`.
+  - Registered by `src/app/_components/ServiceWorker.tsx` in production only.
+- **Self-hosted engines:**
+  - `scripts/copy-assets.mjs` (runs as `prebuild`/`predev`) copies the tesseract.js 7 worker, core and English data to `public/ocr/`, and the pdf.js worker to `public/pdfjs/`. Both folders are git-ignored.
+  - `src/ai/ocr.ts` and `src/ai/pdf.ts`.
+- **Code modules:**
+  - `src/core/facts.ts`: Basic mode facts.
+  - `src/core/router.ts`: `routeMedia()` and `basicModeApplies()`.
+  - `src/ai/firebase.ts`: `transcribeMedia()`. Images go on-device or to the cloud; audio goes to the cloud only.
+  - `src/ai/capability.ts`: `probeDeviceImageInput()`.
+  - `src/ai/queue.ts`: the IndexedDB offline queue.
+- **UI** (`src/app/_components/`):
+  - `InputPanel.tsx`: ARIA tabs Text/Image/PDF/Voice. Image covers upload, camera, paste and drop; Voice covers record and upload.
+  - `BasicMode.tsx`.
+  - `speech.ts`: prefers local voices.
+  - `AccessBridgeApp.tsx`, rewritten:
+    - media routing, and where each text came from;
+    - Basic mode, the offline queue and the offline banner;
+    - share-target pickup;
+    - a Basic mode button.
+- **Samples** (synthetic): `public/samples/` holds Lagoon City University flyers (`scripts/make-sample-flyers.mjs`), a Northgate council text PDF and a scanned PDF (`scripts/make-sample-pdfs.mjs`).
+- **e2e tests:** `tests/e2e/offline.spec.ts` and `tests/e2e/inputs.spec.ts`. Last run at about 13:55 on desktop only: **6 passed, 1 failed**.
+  - The failure is `offline.spec.ts` "offline basic mode on an image". After going offline and reloading, local OCR produced no "Where this text came from" region within 90 s.
+  - The online image OCR test passes, so the likely cause is that the OCR engine files are not cached by the service worker before going offline. `preloadOcr()` runs only in production, and the worker's core and lang fetches may not go through the service worker. **Investigate next.**
+- **Not yet done in Phase 2:**
+  - run the full gate (`npm run verify`), then deploy and run smoke:prod;
+  - the WebKit and mobile-viewport e2e runs (Part 4);
+  - international text samples in sample mode;
+  - the "Offline" row in the README routing table and platform matrix.
+
+## Open issues
+1. **Cloud path cannot be verified by automation.** In the automated test profile, App Check's `exchangeRecaptchaEnterpriseToken` returns **403** (reCAPTCHA Enterprise scores the WebDriver/CDP browser as a bot). `generateContent` then returns 401, and the app correctly shows "The AI service rejected this app's App Check token".
+   - **Decision:** no rollback, because the code is unchanged since the owner's manual 200 this morning and it's environment-caused.
+   - **Decision:** no bot-detection evasion.
+   - **Needs a human browser run:** about 30 s for the owner on the alias (Live AI → Cloud only → Analyse → report the badge). This was asked; no answer yet.
+   - Not verified live, for the same reason: "Re-check missing items in the cloud" and the Mixed label (unit and e2e tested only).
+2. **Eval results lost.** The `/dev/eval` run took more than 55 minutes (about 10 of 16 runs, roughly 5 minutes each). The test timed out and the page snapshot did not keep the table.
+   - **Fix before rerunning:** make `tests/live/ondevice.spec.ts` write `eval-<date>.json` after every new row, by polling the `<pre>` JSON.
+   - Reduce the matrix (for example the 2 long notices × single/600/900, plus the short notices single only).
+   - `docs/submission/evidence/05-on-device-eval.md` still has **no numbers**. `DEFAULT_CHUNK_CAP` stays at a provisional 600.
+3. **On-device recall is low:** 1 to 2 steps per notice. Measured with the real model on the alias (`ondevice-2026-11-28.run1.md`):
+
+   | Notice | Mode | Result |
+   |---|---|---|
+   | Registration | Auto | 2 steps, 65 s |
+   | Registration | device-only | TIMEOUT at 2 × 60 s |
+   | Hostel | Auto | 2 steps, 142 s |
+   | Wallet | Auto | 1 step, 29 s |
+   | Contradictory | Auto | 2 steps, 41 s |
+
+   Every run made 0 `generateContent` requests.
+4. **The 180 s device timeout is committed but not deployed.** Production still uses 60 s per on-device request.
+5. **DevTools issue identified via CDP on the alias:** 2 × `PerformanceIssue` of type `DocumentCookie` (a script reads `document.cookie`). Informational.
+6. **Bash tool pitfall:** heredoc and `python -c` edits mangle backslash escapes such as `\b` and `\x1b`. Use the Write or Edit tools, or a script file created with Write, for any code containing backslashes.
+7. **Lagoon City flyers:** the owner's original Lagoon City flyers were not in the repo. New synthetic ones were generated.

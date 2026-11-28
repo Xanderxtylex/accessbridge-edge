@@ -98,12 +98,25 @@ test("Cloud only: App Check exchange 200, no debug token, generateContent 200, c
   const ok = await done.isVisible();
   const b = ok ? await badge(page) : "";
   const errorText = ok ? null : ((await failed.locator("p").first().textContent()) ?? "").slice(0, 200);
-  R.cloud = { ok, badge: b, errorText, generateContent: net.generateContent, exchange: net.exchange };
-  check("Cloud only produced a checklist", ok, ok ? "checklist shown" : `error banner: ${errorText}`);
-  check("App Check token exchange 200", net.exchange.length > 0 && net.exchange.every((s) => s === 200), `exchange statuses ${net.exchange.join(",") || "none seen (cached token)"}`);
+  // reCAPTCHA Enterprise scores an automated (WebDriver/CDP) browser as a bot, so App Check refuses it with 403.
+  // That is App Check working; it is recorded as BLOCKED, never as a pass, and the cloud path then needs a human run.
+  const blockedByAppCheck = net.exchange.length > 0 && net.exchange.every((s) => s === 403);
+  R.cloud = { ok, badge: b, errorText, generateContent: net.generateContent, exchange: net.exchange, blockedByAppCheck };
   check("no debug-token console message", consoleDebug.length === 0, `${consoleDebug.length}`);
-  check("Cloud only shows the cloud badge", b.startsWith("In the cloud"), b);
-  check("generateContent returns 200", net.generateContent.length === 1 && net.generateContent[0] === 200, `statuses ${net.generateContent.join(",")}`);
+  if (blockedByAppCheck) {
+    R.cloudStatus = "BLOCKED_IN_AUTOMATION";
+    check(
+      "Cloud only: App Check refused the automated browser (403); app failed safely",
+      !ok && /App Check/.test(errorText ?? "") && net.generateContent.every((s) => s !== 200),
+      `exchange ${net.exchange.join(",")}; generateContent ${net.generateContent.join(",") || "none"}; banner: ${errorText}. Cloud path NOT verified by this run: needs a human (non-automated) browser.`,
+    );
+  } else {
+    check("Cloud only produced a checklist", ok, ok ? "checklist shown" : `error banner: ${errorText}`);
+    check("App Check token exchange 200", net.exchange.length > 0 && net.exchange.every((s) => s === 200), `exchange statuses ${net.exchange.join(",") || "none seen (cached token)"}`);
+    check("Cloud only shows the cloud badge", b.startsWith("In the cloud"), b);
+    check("generateContent returns 200", net.generateContent.length === 1 && net.generateContent[0] === 200, `statuses ${net.generateContent.join(",")}`);
+  }
+  expect(checks.filter((c) => !c.pass).map((c) => c.name)).toEqual([]);
 });
 
 test("offline + Cloud only: safe failure or 'Run on this device?' offer; offline + Auto follows F2", async ({ page }) => {

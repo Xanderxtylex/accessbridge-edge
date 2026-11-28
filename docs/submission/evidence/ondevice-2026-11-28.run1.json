@@ -1,0 +1,80 @@
+{
+  "deployment": "dpl_9ekJPgUmaMyFXcin8y99V82hpcp3",
+  "alias": "https://accessbridge-ai-rho.vercel.app",
+  "deviceStatus": "On-device model: The on-device model is ready on this computer. (Chrome 157 (desktop))",
+  "runs": [
+    {
+      "caseId": "riverbend-registration",
+      "processing": "Auto: on this device first",
+      "ok": true,
+      "error": null,
+      "badge": "On this device (Chrome's built-in model)",
+      "steps": 2,
+      "deviceLabels": 2,
+      "generateContent": 0,
+      "durationMs": 65212,
+      "recheckOffered": true
+    },
+    {
+      "caseId": "riverbend-registration",
+      "processing": "On this device only",
+      "ok": false,
+      "error": "The notice could not be turned into a checklistThe analysis took too long and was stopped. Try again or use a shorter notice.No checklist is shown. You can edit",
+      "badge": "",
+      "steps": 0,
+      "deviceLabels": 0,
+      "generateContent": 0,
+      "durationMs": 120167,
+      "recheckOffered": false
+    },
+    {
+      "caseId": "riverbend-hostel",
+      "processing": "Auto: on this device first",
+      "ok": true,
+      "error": null,
+      "badge": "On this device (Chrome's built-in model)",
+      "steps": 2,
+      "deviceLabels": 2,
+      "generateContent": 0,
+      "durationMs": 141884,
+      "recheckOffered": true
+    },
+    {
+      "caseId": "lost-wallet",
+      "processing": "Auto: on this device first",
+      "ok": true,
+      "error": null,
+      "badge": "On this device (Chrome's built-in model)",
+      "steps": 1,
+      "deviceLabels": 1,
+      "generateContent": 0,
+      "durationMs": 28899,
+      "recheckOffered": false
+    },
+    {
+      "caseId": "contradictory",
+      "processing": "Auto: on this device first",
+      "ok": true,
+      "error": null,
+      "badge": "On this device (Chrome's built-in model)",
+      "steps": 2,
+      "deviceLabels": 2,
+      "generateContent": 0,
+      "durationMs": 41398,
+      "recheckOffered": false
+    }
+  ],
+  "recheck": {
+    "offered": true,
+    "partsDisclosed": 2,
+    "charactersDisclosed": "1,076 of 1,162",
+    "generateContentStatuses": [
+      401
+    ],
+    "badgeAfter": "On this device (Chrome's built-in model)",
+    "durationMs": 1554,
+    "steps": 2,
+    "cloudLabels": 0,
+    "deviceLabels": 2
+  }
+}

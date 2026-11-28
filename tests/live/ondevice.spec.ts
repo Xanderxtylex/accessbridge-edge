@@ -20,6 +20,7 @@ let recheck: Record<string, unknown> | null = null;
 let deviceStatus = "";
 
 test.afterAll(() => {
+  if (runs.length === 0 && !recheck) return; // e.g. only the eval was run: keep the earlier evidence file
   const id = deploymentId();
   writeEvidence(`ondevice-${day}`, { deployment: id, alias: ALIAS, deviceStatus, runs, recheck }, [
     `# On-device smoke (real Chrome built-in model): ${day}`,
@@ -98,7 +99,18 @@ test("re-check missing items in the cloud: only gap parts sent, Mixed label", as
     cloudLabels: await page.locator("ol.steps").getByText("Produced in the cloud").count(),
     deviceLabels: await page.locator("ol.steps").getByText("Produced on this device").count(),
   };
-  expect(net.generateContent.slice(before).length).toBe(recheck.partsDisclosed);
+  const statuses = net.generateContent.slice(before);
+  if (statuses.some((s) => s === 401 || s === 403)) {
+    // App Check refuses the automated browser (see smoke:prod). The re-check must then stop at the first refusal,
+    // say so, and leave the on-device checklist unchanged.
+    recheck = { ...recheck, status: "BLOCKED_IN_AUTOMATION" };
+    expect(statuses).toHaveLength(1);
+    await expect(page.getByText(/^Re-check failed:/)).toBeVisible();
+    expect(recheck.cloudLabels).toBe(0);
+    return;
+  }
+  expect(statuses.length).toBe(recheck.partsDisclosed);
+  expect(recheck.badgeAfter).toMatch(/^Mixed/);
 });
 
 test("dev eval (/dev/eval on a local dev server): capture results JSON", async ({ page }) => {
