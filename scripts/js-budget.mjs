@@ -36,6 +36,12 @@ function htmlFiles(dir, out = []) {
   return out;
 }
 
+if (process.env.VERCEL === "1") {
+  // Vercel's build output layout differs (no .next/static/chunks). The budget is enforced by the local gate
+  // (npm run verify), which runs before every production deploy (docs/SESSION_HANDOFF.md).
+  console.log("js-budget: skipped on Vercel; enforced by the local gate (npm run verify) before every deploy.");
+  process.exit(0);
+}
 if (!existsSync(APP)) {
   console.error("js-budget: .next/server/app not found; run next build first.");
   process.exit(1);
@@ -54,7 +60,11 @@ for (const file of htmlFiles(APP)) {
   const forbidden = [];
   for (const src of srcs) {
     const p = path.join(STATIC, src.replace(/^\/_next\//, ""));
-    if (!existsSync(p)) continue;
+    if (!existsSync(p)) {
+      // Never under-count: a script the page loads but this script cannot find is a failure.
+      forbidden.push(`missing file ${src}`);
+      continue;
+    }
     const buf = readFileSync(p);
     raw += buf.length;
     gz += gzipSync(buf, { level: 9 }).length;
