@@ -1,6 +1,22 @@
-# Security posture, dependency audit record and secrets policy
+# Security and privacy (AccessBridge Edge)
 
-Last updated 2026-11-25. Claims here are limited to what the evidence register (`docs/engineering/EVIDENCE_REGISTER.md`) supports. No third-party penetration test or formal security assessment has been done.
+Last updated 2026-11-28 (sections 0 and 2 revised; the rest dates from 2026-11-25). Claims here are limited to what the evidence register (`docs/engineering/EVIDENCE_REGISTER.md`) supports. No third-party penetration test or formal security assessment has been done.
+
+## 0. Hybrid privacy: nothing leaves the device without the user's consent
+Two behaviours of the installed Firebase AI Logic SDK (`firebase` 13.4.0, `@firebase/ai`, `callCloudOrDevice` and `chromeAdapterFactory` in `node_modules/@firebase/ai/dist/esm/index.esm.js`) matter for privacy. Both were read from the shipped source; they are not inferred.
+
+1. **`PREFER_ON_DEVICE` falls back to the cloud silently.** If `ChromeAdapter.isAvailable()` is false, the request goes to the cloud. That happens when the model is not yet downloaded or initialised, or when the request is not on-device compatible. Nothing tells the user.
+   **Control:** the product uses `PREFER_ON_DEVICE` only after the user ticks "If this device cannot do it, send my notice to Google's cloud without asking again". Otherwise it uses `ONLY_ON_DEVICE`, which never contacts the cloud. Sending to the cloud then needs an explicit "Send to Google's cloud and analyse" confirmation (`src/core/router.ts`).
+2. **A "device only" request goes to the cloud when the browser has no built-in model at all.** If `window.LanguageModel` is absent, the SDK creates no Chrome adapter, and `callCloudOrDevice` calls the cloud **even in `ONLY_ON_DEVICE` mode**.
+   **Control:** before calling the SDK in device-only mode, `createFirebaseProvider().analyse()` (`src/ai/firebase.ts`) checks for `LanguageModel` and refuses with "This browser cannot run the on-device model. Nothing was sent." This is covered by unit tests (`tests/unit/firebase-adapter.test.ts`) and by e2e tests that block and count every cloud request (`tests/e2e/hybrid-routing.spec.ts`).
+
+Other controls:
+- **Disclosure:** a "What will happen" box shows the routing decision and its privacy consequence before the click.
+- **Cloud only:** this mode keeps a persistent notice on screen.
+- **Re-check in the cloud:** "Re-check missing items in the cloud" sends only the chunks with gaps, and states how many chunks and characters before sending.
+- **Origin labels:** each step's origin comes from `response.inferenceSource`. Runs that used both places are labelled "Mixed", with counts.
+- **Device errors:** errors in device-only mode are labelled as device errors and never as cloud quota or App Check problems. (Chrome reports a model download blocked by disk space as `QuotaExceededError`.)
+- **Offline:** being offline never queues anything for the cloud.
 
 ## 1. Untrusted input and prompt injection — what we do and do not claim
 **We do not claim prevention.** A notice is untrusted text that is sent to a language model; a model can be steered by that text, and no heuristic reliably stops that. What we rely on, in order of importance:
@@ -15,7 +31,11 @@ Residual risks (open): an injected instruction phrased as a normal-looking requi
 
 ## 2. Secrets and public configuration
 - Only Firebase **public web config** (`NEXT_PUBLIC_FIREBASE_*`) and the reCAPTCHA Enterprise **site key** reach the client. They identify the project; access is controlled by App Check and quotas, and the API key should be referrer-restricted in Google Cloud (owner action, see ledger).
-- The Gemini API key is held by Firebase's AI Logic proxy and never exists in this repo or the client.
+- **Web client:** calls Gemini only through Firebase AI Logic, whose proxy holds the credentials. No Gemini key exists in the client.
+- **WhatsApp channel (server side, Phase 5):** `GEMINI_API_KEY` exists for this channel only. It is restricted to `generativelanguage.googleapis.com`.
+- **Firestore service account:** `accessbridge-edge-firestore@accessbridge-ai-d0776` holds `roles/datastore.user` only, with one user-managed key, stored base64-encoded as `FIREBASE_SERVICE_ACCOUNT_B64`.
+- **Where server secrets live:** in `.env.local`, which is git-ignored, and later in Vercel Production as sensitive variables. They never use the `NEXT_PUBLIC_` prefix and were never printed. The temporary key file was deleted after encoding.
+- **Firestore:** the `(default)` database is in `africa-south1`. `firestore.rules` denies **all** client reads and writes; only the server Admin SDK, which bypasses rules, may use it, for message-ID dedupe and rate limits. It holds hashed phone numbers with a TTL and **no message content**.
 - **App Check debug provider** is impossible in production builds: `NODE_ENV` is inlined at build time (`src/ai/config.ts`), it also requires a localhost hostname (`src/ai/firebase.ts`), and the debug flag is a boolean, not a token. No debug token is stored anywhere; in local dev the SDK generates one and prints it to the browser console for registration. `scripts/scan-secrets.mjs` checks the production build for the debug switch and for token values, and checks all git history (positive-control self-test: `npm run scan:secrets:selftest`).
 - `.env.local` / `.env*.local` are git-ignored (`git check-ignore -v`); only `.env.example` is tracked.
 - Notices are not stored or logged; diagnostic log lines contain metadata only (`describeForLog`, tested).

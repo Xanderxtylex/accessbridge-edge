@@ -10,7 +10,7 @@ Status scale: Planned → Implemented → Locally Tested → Integration Tested 
 | Omission and conflict detection | Locally Tested | E2 | R1 |
 | Three separate trust tiers in domain, UI, aria-labels | Locally Tested | E2 | R1, R2 |
 | Wording audit (forbidden "verified"/certainty phrasing), unit + rendered page | Locally Tested | E2 | R1, R2 |
-| Injection handling (heuristic refusal + schema + checker) | Locally Tested | E2 | R1, R2; `docs/security.md` (no prevention claim) |
+| Injection handling (heuristic refusal + schema + checker) | Locally Tested | E2 | R1, R2; `docs/03-security-and-privacy.md` (no prevention claim) |
 | UI: entry, checklist, walkthrough, progress, display settings, samples 1–3 | Locally Tested (production build) | E2 | R2 |
 | Automated axe scans (normal + high contrast) | Locally Tested, automated only | E2 | R2 |
 | Firebase adapter: origin from `inferenceSource`, failure mapping, fallback honesty | Locally Tested **with mocked SDK only** | E2 (mock) | R1 |
@@ -30,7 +30,7 @@ Status scale: Planned → Implemented → Locally Tested → Integration Tested 
 | "Re-check missing items in the cloud" (gap chunks only) | Locally Tested (unit, fake provider); UI deployed; no live run yet | E2 | same |
 | Dev-only eval route `/dev/eval` (404 in production) | Implemented; renders under `next dev`; 404 on alias | E2 | R13; numbers pending owner run |
 | Debug provider cannot exist in production builds; no secret in build or git history | Locally Tested | E2 | R3 |
-| Production dependency audit | Resolved (0 findings via override); override not exercised at runtime | E2 | R4, `docs/security.md` |
+| Production dependency audit | Resolved (0 findings via override); override not exercised at runtime | E2 | R4, `docs/03-security-and-privacy.md` |
 | Deployment (Vercel) | Production `dpl_3RXsxZD5YLZZVAtsJRzmLWRRLbL9` (code `b12d217`) on `accessbridge-ai-rho.vercel.app`; rollback target `dpl_59zWMHaEzF53XX9mEBU27BhFwxCL` (code `de3c3d0`, owner-verified R11) | E3 (scripted checks); owner UI check pending | R11, R13 |
 | NVDA / TalkBack manual testing | Planned | E0 | not performed |
 | Testing with blind / low-vision users | Planned | E0 | not performed — never claim |

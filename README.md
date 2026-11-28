@@ -1,25 +1,58 @@
-# AccessBridge AI — from information to independence
+# AccessBridge Edge (Google #BuildHybridAI edition)
 
-Paste a university notice; get an ordered checklist, each step linked to its source sentence and checked for consistency, designed for keyboard and screen-reader use. Every step shows the exact sentence of your notice behind it. AI output is treated as a *proposal*: deterministic code checks the quote, dates, amounts, links, omissions and conflicts, and never lets the model certify itself.
+Blind and low-vision people everywhere receive important notices from school, work, government, health services and housing. These often arrive as images, PDFs or messages that screen readers can't read, or as AI summaries they can't double-check. **AccessBridge Edge turns them into spoken steps, each proven against its source sentence. It runs on the user's own device whenever possible, including offline.**
 
-> Status: working vertical slice with a labelled sample mode. Live AI needs Firebase configuration (below) and has not yet been run against a real Firebase project. No manual screen-reader testing and no testing with blind or low-vision people has been done. See `docs/engineering/EVIDENCE_REGISTER.md`.
+> **Status:** work in progress for the contest. The text input path is live at https://accessbridge-ai-rho.vercel.app.
+> - **No user study has been done.** No testing with blind or low-vision people has taken place, and no manual screen-reader testing.
+> - **Claims are limited to the evidence** in `docs/engineering/EVIDENCE_REGISTER.md`.
+> - **English only** at launch.
+
+## How it works
+- The AI proposes and deterministic code decides. Model output is untrusted.
+- Only `src/core/verify.ts` (with `src/core/support.ts`) assigns a step's status. It checks:
+  - that the quote is in the notice, and that it supports the step (key terms and negation);
+  - the dates, amounts and links in the step;
+  - mandatory wording, conflicts, omissions and conditions.
+- Each step's origin (on this device, in the cloud, or mixed) comes from the SDK's `response.inferenceSource`.
+- See `docs/01-system-architecture.md` for the diagram and the routing table.
+
+### Where Firebase AI Logic is called
+- **`src/ai/firebase.ts`:**
+  - `getModel()` calls `getAI` and `getGenerativeModel`, with an `InferenceMode` and App Check (reCAPTCHA Enterprise).
+  - `prepareDeviceModel()` calls `initializeDeviceModel`, from a user gesture.
+  - `createFirebaseProvider().analyse()` calls `generateContent` and reads `inferenceSource`.
+- **`src/workflow/analyse.ts`:** chunked on-device runs, plus `recheckGaps()`, which sends only the chunks with gaps to the cloud.
+
+### Two SDK behaviours we guard against (firebase 13.4.0)
+1. **`PREFER_ON_DEVICE` silently falls back to the cloud** whenever the device model isn't available. AccessBridge uses it only after the user has agreed to cloud fallback. Otherwise it runs `ONLY_ON_DEVICE`, and the cloud needs an explicit confirmation.
+2. **With no built-in model in the browser (no `LanguageModel` global), the SDK sends even `ONLY_ON_DEVICE` requests to the cloud.** AccessBridge refuses such a request before it reaches the SDK: "This browser cannot run the on-device model. Nothing was sent."
+
+Details and tests are in `docs/03-security-and-privacy.md`.
 
 ## Run
 ```bash
 npm ci
-cp .env.example .env.local   # fill in Firebase values for live AI; without them only labelled sample mode works
+cp .env.example .env.local   # Firebase web config for live AI; without it only the labelled sample mode works
 npm run dev                  # http://localhost:3000
 ```
-Gate (one command): `npm run verify` = typecheck, lint, unit tests, production build, secret-scan self-test and scan, browser tests (Playwright + axe), production dependency audit.
-Deployed-URL smoke test: `SMOKE_URL=https://<deployed-origin> npm run test:smoke`.
-
-## How inference works
-Firebase AI Logic hybrid SDK (`firebase/ai`) in the browser: `PREFER_ON_DEVICE` (Chrome's built-in Gemini Nano, desktop Chrome 139+, model prepared on a user gesture) with cloud fallback, or cloud only. App Check is required; without it no request is made. For local development only, the App Check debug provider can be enabled with `NEXT_PUBLIC_APPCHECK_DEBUG=1` under `npm run dev`; it cannot exist in a production build. See `docs/security.md`. The result card reports the origin from `response.inferenceSource`, not from your preference. Sample mode replays stored fixtures and is labelled "no AI used".
+- **Gate:** `npm run verify` runs typecheck, lint, unit tests, the production build, the secret scan, the browser tests (Playwright + axe) and a dependency audit.
+- **Live suites** use installed Chrome on a dedicated test profile, `%LOCALAPPDATA%\AccessBridgeTestProfile`:
+  - `npm run ondevice:prepare`: one-time on-device model download.
+  - `npm run smoke:prod`: production smoke tests against the alias.
+  - `npm run smoke:ondevice`: real on-device runs, plus the `/dev/eval` run.
 
 ## Layout
-`src/domain` pure logic (schema, extraction, verifier) · `src/ai` provider adapters · `src/workflow` pipeline · `src/app` UI · `src/fixtures` synthetic fictional notices · `tests/` unit + e2e · `docs/` decisions, evidence, submission material.
+- `src/core`: pure logic. Schema, extraction, verifier, quote support, router, chunker, eval scoring.
+- `src/ai`: SDK adapters.
+- `src/workflow`: the pipeline.
+- `src/app`: the UI.
+- `fixtures/conformance`: shared verifier contract (synthetic data).
+- `tests`: unit, e2e and live tests.
+- `docs`: architecture, security, evidence.
 
-## Privacy & security
-Notice text stays in memory, is never stored or logged, and is sent only to Google's cloud AI when cloud inference is used (disclosed in the UI). No secrets in the repo; Firebase web config is public identifiers protected by App Check. Notices are untrusted input.
+## Privacy
+- Notice text is held in memory only. It is never stored or logged.
+- It leaves the device only after the user is told and agrees.
+- All fixtures are synthetic and labelled. Riverbend and Lagoon City universities are fictional.
 
-Licence: Apache-2.0. Riverbend University and all fixtures are fictional.
+Licence: Apache-2.0 (licence file to be added at release).

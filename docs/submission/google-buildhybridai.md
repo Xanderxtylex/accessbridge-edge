@@ -10,7 +10,7 @@ Both Firebase AI Logic paths ran live on 2026-11-26 in desktop Chrome 157 (`evid
 |---|---|---|
 | Gen AI app using Firebase AI Logic | Run live on localhost (cloud and on-device); **deployed origin untested** | `src/ai/firebase.ts`; adapter tested with a mocked SDK only (`tests/unit/firebase-adapter.test.ts`) |
 | Web (Chrome) entry integrating Gemini Nano via Firebase AI Logic | On-device path ran through Firebase on localhost (`inferenceSource` = on_device); **not yet on the deployed origin** | Chrome's on-device model is `available` on this PC and runs via the Prompt API directly; Firebase path pending config. Rules say "Gemini Nano 4"; Chrome's manifest says `v3Nano` — **ask organisers** (see rules-excerpt.md) |
-| App Check required (debug tokens accepted) | Implemented (reCAPTCHA Enterprise for deployed builds; debug provider local-only, impossible in production builds); **not configured** | `src/ai/config.ts`, `docs/security.md`; app makes no AI call without it |
+| App Check required (debug tokens accepted) | Implemented (reCAPTCHA Enterprise for deployed builds; debug provider local-only, impossible in production builds); **not configured** | `src/ai/config.ts`, `docs/03-security-and-privacy.md`; app makes no AI call without it |
 | Public repo on GitHub/GitLab with detectable OSS licence | `LICENSE` (Apache-2.0) committed; **repo not public** (needs owner approval) | |
 | Repo shows Firebase AI Logic called at runtime | Yes in code | `src/ai/firebase.ts` |
 | Text description | Draft below | |

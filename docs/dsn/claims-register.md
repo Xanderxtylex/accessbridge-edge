@@ -14,7 +14,7 @@ For the owner's review on Thu 26 Nov (application closes Fri 27 Nov 23:59 WAT). 
 | Chrome's built-in model runs on at least one developer machine (Chrome 157, Windows 11, 31 GB RAM) and returned schema-constrained JSON in a direct browser test. | `docs/submission/evidence/01-hardware-feasibility.md` |
 | In that direct test the local model **missed a task** the notice contained, which is the kind of omission the checker is designed to surface. | same |
 | Notices are not stored; diagnostic logging holds metadata only. | `tests/unit/workflow.test.ts` |
-| Open source (Apache-2.0) with a documented security posture and dependency audit. | `LICENSE`, `docs/security.md` |
+| Open source (Apache-2.0) with a documented security posture and dependency audit. | `LICENSE`, `docs/03-security-and-privacy.md` |
 
 ## B. Claims we CANNOT make (no evidence yet)
 | Claim | Why not |
