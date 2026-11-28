@@ -20,6 +20,8 @@ export interface AiRuntimeConfig {
     | { kind: "debug" }
     | { kind: "none" };
   cloudModel: string;
+  /** Second Gemini model for one retry on 429/5xx/timeout. Null when disabled ("none"). Google models only. */
+  cloudFallbackModel: string | null;
 }
 
 export function readConfig(): AiRuntimeConfig {
@@ -54,6 +56,15 @@ export function readConfig(): AiRuntimeConfig {
     // Debug wins when it is (build-time) allowed: on localhost the reCAPTCHA key's domain list rejects the origin.
     // In production builds `debug` is always false, so the site key is used.
     appCheck: debug ? { kind: "debug" } : siteKey ? { kind: "recaptcha-enterprise", siteKey } : { kind: "none" },
+    // Model ids checked against firebase.google.com/docs/ai-logic/models on 2026-11-28: both are Stable.
     cloudModel: process.env.NEXT_PUBLIC_CLOUD_MODEL || "gemini-3.5-flash-lite",
+    cloudFallbackModel: fallbackModel(process.env.NEXT_PUBLIC_CLOUD_FALLBACK_MODEL),
   };
+}
+
+/** Only Gemini model ids are accepted, so a misconfiguration can never route notices to another provider. */
+export function fallbackModel(v: string | undefined): string | null {
+  if (v === "none") return null;
+  const id = v || "gemini-3.6-flash";
+  return /^gemini-[a-z0-9.-]+$/.test(id) ? id : null;
 }

@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 const sdk = vi.hoisted(() => ({
   inferenceSource: "in_cloud" as string | undefined,
-  generate: null as null | (() => Promise<unknown>),
+  generate: null as null | ((model?: string) => Promise<unknown>),
+  calls: [] as (string | undefined)[],
   init: null as null | (() => Promise<void>),
   modes: [] as string[],
   appCheckCalls: 0,
@@ -29,12 +30,14 @@ vi.mock("firebase/ai", () => ({
     ONLY_IN_CLOUD: "only_in_cloud",
     PREFER_IN_CLOUD: "prefer_in_cloud",
   },
-  getGenerativeModel: (_ai: unknown, p: { mode: string }) => {
+  getGenerativeModel: (_ai: unknown, p: { mode: string; inCloudParams?: { model?: string } }) => {
     sdk.modes.push(p.mode);
+    const model = p.inCloudParams?.model;
     return {
       initializeDeviceModel: () => (sdk.init ? sdk.init() : Promise.resolve()),
       generateContent: async () => {
-        if (sdk.generate) return sdk.generate();
+        sdk.calls.push(model);
+        if (sdk.generate) return sdk.generate(model);
         return { response: { inferenceSource: sdk.inferenceSource, text: () => '{"tasks":[],"unknowns":[]}' } };
       },
     };
@@ -63,6 +66,8 @@ beforeEach(() => {
   sdk.generate = null;
   sdk.init = null;
   sdk.modes = [];
+  sdk.calls = [];
+  delete process.env.NEXT_PUBLIC_CLOUD_FALLBACK_MODEL;
   sdk.appCheckCalls = 0;
   vi.stubGlobal("window", {});
   vi.stubGlobal("self", {});
@@ -274,5 +279,68 @@ describe("error classification is precise", () => {
     const { firebaseHybridProvider } = await load();
     const e = await firebaseHybridProvider.analyse("n", opts()).catch((x) => x);
     expect(e.code).toBe(code);
+  });
+});
+
+describe("cloud model fallback: one retry on a second Gemini model, Google only", () => {
+  const ok = (model?: string) => ({ response: { inferenceSource: "in_cloud", text: () => '{"tasks":[],"unknowns":[]}' }, model });
+  const cloud = () => ({ signal: new AbortController().signal, preference: "cloud_only" as const });
+
+  it("429 on the primary → one retry on gemini-3.6-flash, labelled with the model that answered", async () => {
+    sdk.generate = async (m) => {
+      if (m === "gemini-3.5-flash-lite") throw Object.assign(new Error("[429] RESOURCE_EXHAUSTED"), { customErrorData: { status: 429 } });
+      return ok(m);
+    };
+    const { firebaseHybridProvider } = await load();
+    const r = await firebaseHybridProvider.analyse("n", cloud());
+    expect(sdk.calls).toEqual(["gemini-3.5-flash-lite", "gemini-3.6-flash"]);
+    expect(r.origin).toBe("in_cloud");
+    expect(r.detail).toBe("gemini-3.6-flash");
+  });
+
+  it("503 → retry; second failure is reported, no third attempt", async () => {
+    sdk.generate = async () => {
+      throw Object.assign(new Error("[503] unavailable"), { customErrorData: { status: 503 } });
+    };
+    const { firebaseHybridProvider } = await load();
+    await expect(firebaseHybridProvider.analyse("n", cloud())).rejects.toBeTruthy();
+    expect(sdk.calls).toHaveLength(2);
+  });
+
+  it("400 / App Check rejection → no retry", async () => {
+    sdk.generate = async () => {
+      throw Object.assign(new Error("[401] App Check token invalid"), { customErrorData: { status: 401 } });
+    };
+    const { firebaseHybridProvider } = await load();
+    await expect(firebaseHybridProvider.analyse("n", cloud())).rejects.toMatchObject({ code: "APP_CHECK_REJECTED" });
+    expect(sdk.calls).toHaveLength(1);
+  });
+
+  it("success on the primary is labelled with the primary model; on-device with the device label", async () => {
+    const { firebaseHybridProvider, DEVICE_MODEL_LABEL } = await load();
+    expect((await firebaseHybridProvider.analyse("n", cloud())).detail).toBe("gemini-3.5-flash-lite");
+    sdk.inferenceSource = "on_device";
+    expect((await firebaseHybridProvider.analyse("n", opts())).detail).toBe(DEVICE_MODEL_LABEL);
+  });
+
+  it("device-only requests never fall back to the cloud", async () => {
+    const { shouldFallBack } = await load();
+    expect(shouldFallBack("only_on_device", Object.assign(new Error("x"), { status: 503 }))).toBe(false);
+  });
+
+  it("configurable; 'none' disables; a non-Gemini id is refused", async () => {
+    const { fallbackModel } = await import("@/ai/config");
+    expect(fallbackModel(undefined)).toBe("gemini-3.6-flash");
+    expect(fallbackModel("gemini-3.8-flash")).toBe("gemini-3.8-flash");
+    expect(fallbackModel("none")).toBeNull();
+    expect(fallbackModel("gpt-5")).toBeNull();
+    expect(fallbackModel("claude-x")).toBeNull();
+    process.env.NEXT_PUBLIC_CLOUD_FALLBACK_MODEL = "none";
+    sdk.generate = async () => {
+      throw Object.assign(new Error("[429] busy"), { customErrorData: { status: 429 } });
+    };
+    const { firebaseHybridProvider } = await load({ ...ENV, NEXT_PUBLIC_CLOUD_FALLBACK_MODEL: "none" });
+    await expect(firebaseHybridProvider.analyse("n", cloud())).rejects.toMatchObject({ code: "QUOTA" });
+    expect(sdk.calls).toHaveLength(1);
   });
 });

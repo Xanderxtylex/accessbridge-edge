@@ -41,6 +41,8 @@ export interface ChunkRun {
   chunk: Chunk;
   /** Where THIS chunk was processed, as reported by the runtime. Null when the run failed. */
   origin: Origin | null;
+  /** Which model answered (runtime-reported), when known. */
+  model?: string;
   latencyMs: number;
   proposal: Proposal | null;
   error?: { code: string; message: string; diagnostic?: string };
@@ -50,10 +52,11 @@ export interface ChunkRun {
  * Merge per-chunk proposals. With more than one chunk, task ids are namespaced ("c1.t2") so they stay unique, and the
  * runtime origin of each task is returned alongside (never taken from model output).
  */
-export function mergeRuns(runs: ChunkRun[]): { proposal: Proposal; originById: Record<string, Origin> } {
+export function mergeRuns(runs: ChunkRun[]): { proposal: Proposal; originById: Record<string, Origin>; modelById: Record<string, string> } {
   const tasks: ProposedTask[] = [];
   const unknowns: string[] = [];
   const originById: Record<string, Origin> = {};
+  const modelById: Record<string, string> = {};
   const seen = new Set<string>();
   const ordered = [...runs].sort((a, b) => a.chunk.index - b.chunk.index);
   let order = 1;
@@ -70,10 +73,11 @@ export function mergeRuns(runs: ChunkRun[]): { proposal: Proposal; originById: R
       for (let n = 2; originById[id]; n++) id = `${base}-${n}`;
       tasks.push({ ...t, id, order: order++ });
       originById[id] = r.origin;
+      if (r.model) modelById[id] = r.model;
     }
     unknowns.push(...r.proposal.unknowns);
   }
-  return { proposal: { tasks, unknowns: unknowns.slice(0, 20) }, originById };
+  return { proposal: { tasks, unknowns: unknowns.slice(0, 20) }, originById, modelById };
 }
 
 const overlaps = (a: { start: number; end: number }, b: { start: number; end: number }) => a.start < b.end && b.start < a.end;

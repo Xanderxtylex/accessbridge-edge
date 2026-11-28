@@ -137,6 +137,8 @@ export interface VerifiedTask {
   amounts: string[];
   /** Where this step was produced, set by the workflow from the runtime result (never from model output). */
   origin: Origin | null;
+  /** Which model produced it (cloud model id, or the on-device model label), from the runtime. Never from model output. */
+  model: string | null;
   tiers: { sourceLocated: boolean; quoteSupport: QuoteSupportTier; consistency: ConsistencyTier; valuesChecked: number };
   evidence: {
     status: EvidenceStatus;

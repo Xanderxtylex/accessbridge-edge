@@ -62,11 +62,12 @@ const TRANSCRIBE_INSTRUCTION =
   "names, links and numbers exactly as they appear. Output only the transcription, with line breaks between lines. " +
   "Do not summarise, translate, correct or add anything. If there is no text or speech, output nothing.";
 
-async function getModel(mode: SdkMode, kind: ModelKind = "plan"): Promise<GenerativeModel> {
+async function getModel(mode: SdkMode, kind: ModelKind = "plan", modelName?: string): Promise<GenerativeModel> {
   if (typeof window === "undefined") {
     throw new InferenceError("PROVIDER_ERROR", "AI analysis runs in your browser, not on the server.");
   }
-  const cacheKey = `${kind}:${mode}` as const;
+  const cloudModel = modelName ?? readConfig().cloudModel;
+  const cacheKey = `${kind}:${mode}:${cloudModel}`;
   const cached = models.get(cacheKey);
   if (cached) return cached;
 
@@ -117,7 +118,7 @@ async function getModel(mode: SdkMode, kind: ModelKind = "plan"): Promise<Genera
             expectedOutputs: [{ type: "text", languages: ["en"] }],
           },
         },
-        inCloudParams: { model: cfg.cloudModel, systemInstruction: TRANSCRIBE_INSTRUCTION, generationConfig: { temperature: 0 } },
+        inCloudParams: { model: cloudModel, systemInstruction: TRANSCRIBE_INSTRUCTION, generationConfig: { temperature: 0 } },
       });
     const schema = kind === "sentence" ? SENTENCE_JSON_SCHEMA : PROPOSAL_JSON_SCHEMA;
     return ai.getGenerativeModel(aiInstance, {
@@ -130,7 +131,7 @@ async function getModel(mode: SdkMode, kind: ModelKind = "plan"): Promise<Genera
         promptOptions: { responseConstraint: schema },
       },
       inCloudParams: {
-        model: cfg.cloudModel,
+        model: cloudModel,
         ...(kind === "plan" ? { systemInstruction: SYSTEM_INSTRUCTION } : {}),
         generationConfig: {
           temperature: 0,
@@ -215,12 +216,12 @@ function abortable<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {
 }
 
 /** One single-turn prompt; origin from the SDK's inferenceSource, never assumed. */
-async function runPrompt(mode: SdkMode, kind: ModelKind, prompt: string, signal: AbortSignal): Promise<AnalyseOutcome> {
+async function runOnce(mode: SdkMode, kind: ModelKind, prompt: string, signal: AbortSignal, modelName?: string): Promise<AnalyseOutcome> {
   // Installed SDK (13.4.0, callCloudOrDevice): with NO LanguageModel global there is no Chrome adapter and the
   // request goes to the CLOUD even in ONLY_ON_DEVICE mode. Refuse instead, so a device-only request never leaves.
   if (mode === "only_on_device" && typeof (globalThis as { LanguageModel?: unknown }).LanguageModel === "undefined")
     throw new InferenceError("DEVICE_UNAVAILABLE", "This browser cannot run the on-device model. Nothing was sent.");
-  const model = await getModel(mode, kind);
+  const model = await getModel(mode, kind, modelName);
   const started = performance.now();
   const timeoutSignal = AbortSignal.timeout(timeoutFor(mode));
   try {
@@ -235,7 +236,13 @@ async function runPrompt(mode: SdkMode, kind: ModelKind, prompt: string, signal:
         "PROVIDER_ERROR",
         "The AI service did not report where the analysis ran, so the result was discarded rather than mislabelled.",
       );
-    return { rawText: result.response.text(), origin, latencyMs: Math.round(performance.now() - started) };
+    return {
+      rawText: result.response.text(),
+      origin,
+      latencyMs: Math.round(performance.now() - started),
+      // Which model answered: the requested cloud model id, or Chrome's built-in model.
+      detail: origin === "in_cloud" ? (modelName ?? readConfig().cloudModel) : DEVICE_MODEL_LABEL,
+    };
   } catch (e) {
     if (timeoutSignal.aborted && !signal.aborted)
       throw new InferenceError("TIMEOUT", "The analysis took too long and was stopped. Try again or use a shorter notice.", {
@@ -252,6 +259,46 @@ async function runPrompt(mode: SdkMode, kind: ModelKind, prompt: string, signal:
         { cause: e, diagnostic: mapped.diagnostic },
       );
     throw mapped;
+  }
+}
+
+/** Label for steps produced by Chrome's built-in model (the SDK does not report a model id on-device). */
+export const DEVICE_MODEL_LABEL = "Chrome built-in model";
+
+/** HTTP status carried by an SDK error, if any. Only a cloud call has one. */
+function httpStatus(e: unknown): number | null {
+  const x = e as { status?: number; customErrorData?: { status?: number } } | null;
+  const s = x?.status ?? x?.customErrorData?.status;
+  if (typeof s === "number") return s;
+  const m = e instanceof Error ? /\[(\d{3})\b|\b(429|50[0-4])\b/.exec(e.message) : null;
+  return m ? Number(m[1] ?? m[2]) : null;
+}
+
+/**
+ * Should a failed attempt be retried once on the fallback Gemini model? Only when the failure came from the CLOUD
+ * (HTTP 429/5xx, or a timeout of a cloud-only request), so the retry sends nothing the user had not already allowed.
+ * Never for on-device-only requests. Exported for tests.
+ */
+export function shouldFallBack(mode: SdkMode, e: unknown): boolean {
+  if (mode === "only_on_device") return false;
+  if (e instanceof InferenceError && e.code === "CANCELLED") return false;
+  const status = httpStatus((e as { cause?: unknown })?.cause ?? e) ?? httpStatus(e);
+  if (status !== null) return status === 429 || (status >= 500 && status <= 599);
+  return mode === "only_in_cloud" && e instanceof InferenceError && (e.code === "TIMEOUT" || e.code === "QUOTA");
+}
+
+/**
+ * One prompt, with one retry on a SECOND GOOGLE GEMINI model through Firebase AI Logic when the cloud model is busy,
+ * failing or slow. There is never a fallback to any non-Google provider (docs/07-future-build-roadmap.md §5).
+ */
+async function runPrompt(mode: SdkMode, kind: ModelKind, prompt: string, signal: AbortSignal): Promise<AnalyseOutcome> {
+  try {
+    return await runOnce(mode, kind, prompt, signal);
+  } catch (e) {
+    const fallback = readConfig().cloudFallbackModel;
+    if (!fallback || signal.aborted || !shouldFallBack(mode, e)) throw e;
+    // The first attempt already went to the cloud, which the user allowed; the retry goes to the same Google service.
+    return await runOnce("only_in_cloud", kind, prompt, signal, fallback);
   }
 }
 

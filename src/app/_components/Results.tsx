@@ -67,9 +67,9 @@ export function Tiers({ task, confirmed }: { task: VerifiedTask; confirmed: bool
 
 const ORIGIN_SHORT: Record<Origin, string> = { on_device: "Produced on this device", in_cloud: "Produced in the cloud", sample: "Stored sample" };
 
-export function OriginBadge({ origin }: { origin: Origin | null }) {
+export function OriginBadge({ origin, model }: { origin: Origin | null; model?: string | null }) {
   if (!origin) return null;
-  return <span className="badge info">{ORIGIN_SHORT[origin]}</span>;
+  return <span className="badge info">{ORIGIN_SHORT[origin]}{model && origin !== "sample" ? ` (${model})` : ""}</span>;
 }
 
 export function Results({ result, ref, recheck }: { result: Ok; ref?: Ref<HTMLDivElement>; recheck?: ReactNode }) {
@@ -285,7 +285,7 @@ function StepItem({ task, done, onToggle, onShow }: { task: VerifiedTask; done: 
       </div>
       <p id={`${idBase}-meta`} style={{ margin: "0.3rem 0 0 2.1rem" }}>
         <StatusBadge status={task.evidence.status} /> <span className="badge info">{task.mandatory ? "Required" : "Optional or conditional"}</span>{" "}
-        <OriginBadge origin={task.origin} />
+        <OriginBadge origin={task.origin} model={task.model} />
       </p>
       <div style={{ marginLeft: "2.1rem" }}>
         <Tiers task={task} confirmed={done} />

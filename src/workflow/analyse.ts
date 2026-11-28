@@ -55,7 +55,7 @@ async function runChunk(chunk: Chunk, total: number, provider: InferenceProvider
     const parsed = parseModelOutput(outcome.rawText);
     if (!parsed.ok)
       return { chunk, origin: outcome.origin, latencyMs: outcome.latencyMs, proposal: null, error: { code: parsed.code, message: parsed.message } };
-    return { chunk, origin: outcome.origin, latencyMs: outcome.latencyMs, proposal: parsed.proposal };
+    return { chunk, origin: outcome.origin, model: outcome.detail, latencyMs: outcome.latencyMs, proposal: parsed.proposal };
   } catch (e) {
     const err =
       e instanceof InferenceError
@@ -67,9 +67,12 @@ async function runChunk(chunk: Chunk, total: number, provider: InferenceProvider
 
 /** Merge every run, verify the merged plan against the FULL notice, and attach each step's runtime origin. */
 export function finalize(notice: string, chunks: Chunk[], runs: ChunkRun[], method: DeviceMethod = chunks.length > 1 ? "chunk" : "single"): AnalysisOk {
-  const { proposal, originById } = mergeRuns(runs);
+  const { proposal, originById, modelById } = mergeRuns(runs);
   const plan = verifyProposal(notice, proposal);
-  for (const t of plan.tasks) t.origin = originById[t.id] ?? null;
+  for (const t of plan.tasks) {
+    t.origin = originById[t.id] ?? null;
+    t.model = modelById[t.id] ?? null;
+  }
   const accepted = plan.tasks.filter((t) => t.evidence.status !== "unsupported" && t.origin).map((t) => t.origin!);
   const ranOrigins = runs.filter((r) => r.origin).map((r) => r.origin!);
   const fallback = ranOrigins[0] ?? "in_cloud";
@@ -113,7 +116,7 @@ async function runSentence(c: Candidate, title: string, provider: InferenceProvi
     if (!parsed.ok)
       return { chunk: c, origin: outcome.origin, latencyMs: outcome.latencyMs, proposal: null, error: { code: parsed.code, message: parsed.message } };
     const tasks = tasksFromSentence(c, parsed.answer);
-    return { chunk: c, origin: outcome.origin, latencyMs: outcome.latencyMs, proposal: { tasks, unknowns: [] } };
+    return { chunk: c, origin: outcome.origin, model: outcome.detail, latencyMs: outcome.latencyMs, proposal: { tasks, unknowns: [] } };
   } catch (e) {
     const err =
       e instanceof InferenceError
