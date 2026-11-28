@@ -1,0 +1,45 @@
+{
+  "id": "date-inferred-dmy-uk",
+  "synthetic": "SYNTHETIC. Northgate Borough Council is fictional.",
+  "notice": "NORTHGATE BOROUGH COUNCIL - HOUSING OFFICE\nTenants must return the signed renewal form by 03/12/2026.\nThe office is closed on 25/12/2026.",
+  "description": "UK notice: 25/12/2026 settles day-first, so 03/12/2026 is read as 3 December 2026 and the reason is stated.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "deadline",
+        "mandatory": true,
+        "deadline": "stated",
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Return the signed renewal form",
+        "dates": [
+          {
+            "text": "03/12/2026"
+          }
+        ],
+        "quote": "Tenants must return the signed renewal form by 03/12/2026."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "followUpsFromModel": 0,
+    "otherQuestions": 0,
+    "planStatus": "checked",
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "supported",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": null,
+        "issueCodes": [
+          "DATE_FORMAT_INFERRED"
+        ]
+      }
+    ]
+  }
+}

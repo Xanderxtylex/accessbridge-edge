@@ -98,3 +98,42 @@ describe("negation polarity", () => {
     expect(isNegated("Bring your ID card, unless you have a staff pass")).toBe(true);
   });
 });
+
+describe("ambiguous numeric dates", () => {
+  it("uses the exact wording and gives both readings when nothing settles the format", async () => {
+    const { verifyProposal } = await import("@/core/verify");
+    const notice = "All students must submit the form by 03/12/2026.";
+    const plan = verifyProposal(notice, {
+      tasks: [{ id: "t", order: 1, action: "Submit the form", kind: "deadline", mandatory: true, deadline: "stated", dates: [{ text: "3 December 2026" }], amounts: [], condition: null, quote: notice, explanation: "" }],
+      unknowns: [],
+    });
+    const msg = plan.tasks[0].evidence.issues.find((i) => i.code === "DATE_AMBIGUOUS")!.message;
+    expect(msg).toContain("This date could mean 3 December 2026 or 12 March 2026 — confirm with the issuer.");
+    expect(plan.tasks[0].evidence.status).toBe("needs_review");
+  });
+  it("a step choosing the other reading still matches the notice (flagged, not rejected)", async () => {
+    const { verifyProposal } = await import("@/core/verify");
+    const notice = "All students must submit the form by 03/12/2026.";
+    const plan = verifyProposal(notice, {
+      tasks: [{ id: "t", order: 1, action: "Submit the form", kind: "deadline", mandatory: true, deadline: "stated", dates: [{ text: "12 March 2026" }], amounts: [], condition: null, quote: notice, explanation: "" }],
+      unknowns: [],
+    });
+    expect(plan.tasks[0].evidence.status).toBe("needs_review");
+    expect(plan.tasks[0].evidence.issues.map((i) => i.code)).toEqual(["DATE_AMBIGUOUS"]);
+  });
+  it("settles the format from the notice and keeps currency symbols as written", async () => {
+    const { numericDateOrder } = await import("@/core/extract");
+    expect(numericDateOrder("closed on 25/12/2026").order).toBe("dmy");
+    expect(numericDateOrder("closed on 12/25/2026").order).toBe("mdy");
+    expect(numericDateOrder("date format: mm/dd/yyyy").order).toBe("mdy");
+    expect(numericDateOrder("25/12/2026 and 12/25/2026").order).toBeNull();
+    expect(numericDateOrder("by 03/12/2026").order).toBeNull();
+    const { verifyProposal } = await import("@/core/verify");
+    const notice = "Tenants must pay the deposit of £250 by 15/01/2027.";
+    const plan = verifyProposal(notice, {
+      tasks: [{ id: "t", order: 1, action: "Pay the deposit", kind: "payment", mandatory: true, deadline: "stated", dates: [{ text: "15/01/2027" }], amounts: [{ text: "GBP 250" }], condition: null, quote: notice, explanation: "" }],
+      unknowns: [],
+    });
+    expect(plan.tasks[0].amounts).toEqual(["£250"]);
+  });
+});

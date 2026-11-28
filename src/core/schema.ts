@@ -102,11 +102,13 @@ export type IssueCode =
   | "DUPLICATE_ID"
   | "QUOTE_MAY_NOT_SUPPORT"
   | "CONDITION_DROPPED"
-  | "NEGATION_MISMATCH";
+  | "NEGATION_MISMATCH"
+  | "DATE_FORMAT_INFERRED";
 
 export interface Issue {
   code: IssueCode;
-  severity: "error" | "warning";
+  /** "info" notes (e.g. how a date format was inferred) do not change the status. */
+  severity: "error" | "warning" | "info";
   message: string;
 }
 
@@ -186,4 +188,4 @@ export interface VerifiedPlan {
   policyVersion: string;
 }
 
-export const POLICY_VERSION = "verify-1.2.0";
+export const POLICY_VERSION = "verify-1.3.0";

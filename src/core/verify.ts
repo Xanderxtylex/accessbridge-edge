@@ -3,6 +3,10 @@ import {
   dateKeysMatch,
   extractClaims,
   extractDates,
+  formatDateKey,
+  type NumericOrder,
+  numericDateOrder,
+  sameDate,
   extractAmounts,
   hasDateKey,
 } from "./extract";
@@ -86,11 +90,11 @@ export function splitSentences(source: string): { start: number; end: number; te
   return out;
 }
 
-function analyseSentences(source: string): Sentence[] {
+function analyseSentences(source: string, order: NumericOrder): Sentence[] {
   return splitSentences(source).map((s) => {
     const nm = normalizeWithMap(s.text);
     const norm = nm.text;
-    const claims = extractClaims(norm);
+    const claims = extractClaims(norm, order);
     const negMand = NEG_MANDATORY.test(norm);
     return {
       ...s,
@@ -238,11 +242,14 @@ function verifyTask(
   srcNorm: ReturnType<typeof normalizeWithMap>,
   srcClaims: ClaimSet,
   clauses: string[],
+  fmt: { order: NumericOrder; reason: string | null },
 ): { task: VerifiedTask; followUp: FollowUp | null } {
   const issues: Issue[] = [];
   let span: { start: number; end: number } | null = null;
   let support: VerifiedTask["tiers"]["quoteSupport"] = "not_checked";
   let condition = task.condition ?? null;
+  /** Amount text exactly as the notice writes it (currency symbol included), keyed by the step's own text. */
+  const amountAsWritten = new Map<string, string>();
   let followUp: FollowUp | null = null;
   let valuesChecked = 0;
 
@@ -259,7 +266,12 @@ function verifyTask(
   } else {
     span = located.span;
     const quoteText = source.slice(span.start, span.end);
-    const quoteClaims = extractClaims(normalizeSimple(quoteText));
+    const quoteNorm = normalizeWithMap(quoteText);
+    const quoteClaims = extractClaims(quoteNorm.text, fmt.order);
+    const asWritten = (c: { start: number; end: number }) => {
+      const sp = toOriginalSpan(quoteNorm, c.start, c.end);
+      return quoteText.slice(sp.start, sp.end);
+    };
 
     // F1: the quote must be ABOUT this step, not merely present in the notice.
     const sup = quoteSupport(task.action, quoteText);
@@ -286,17 +298,15 @@ function verifyTask(
 
     // Declared dates
     for (const d of task.dates) {
-      const keys = extractDates(normalizeSimple(d.text));
+      const keys = extractDates(normalizeSimple(d.text), fmt.order);
       if (keys.length === 0) {
         pushIssue(issues, "DATE_UNPARSEABLE", "warning", `The date “${d.text}” could not be machine-checked against the notice.`);
         continue;
       }
       for (const k of keys) {
-        const inQuote = quoteClaims.dates.find((c) => dateKeysMatch(c.key, k.key));
-        const inSource = srcClaims.dates.find((c) => dateKeysMatch(c.key, k.key));
+        const inQuote = quoteClaims.dates.find((c) => sameDate(c, k));
+        const inSource = srcClaims.dates.find((c) => sameDate(c, k));
         if (inQuote) {
-          if (inQuote.ambiguous)
-            pushIssue(issues, "DATE_AMBIGUOUS", "warning", `The notice writes the date as “${inQuote.raw}”. It was read day-first; confirm it.`);
           if (inQuote.key.startsWith("????") && !k.key.startsWith("????"))
             pushIssue(issues, "DATE_AMBIGUOUS", "warning", `The notice gives “${inQuote.raw}” without a year; the step adds a year the notice does not state.`);
         } else if (inSource) {
@@ -307,6 +317,20 @@ function verifyTask(
       }
     }
 
+    // Numeric dates in the cited sentence: never pick a reading silently.
+    for (const c of quoteClaims.dates) {
+      const written = asWritten(c);
+      if (c.ambiguous && c.alt)
+        pushIssue(
+          issues,
+          "DATE_AMBIGUOUS",
+          "warning",
+          `This date could mean ${formatDateKey(c.key)} or ${formatDateKey(c.alt)} — confirm with the issuer. (The notice writes “${written}”.)`,
+        );
+      else if (c.inferred && fmt.reason)
+        pushIssue(issues, "DATE_FORMAT_INFERRED", "info", `“${written}” is read as ${formatDateKey(c.key)}, because ${fmt.reason}.`);
+    }
+
     // Declared amounts
     for (const a of task.amounts) {
       const keys = extractAmounts(normalizeSimple(a.text));
@@ -315,7 +339,11 @@ function verifyTask(
         continue;
       }
       for (const k of keys) {
-        if (quoteClaims.amounts.some((c) => c.key === k.key)) continue;
+        const hit = quoteClaims.amounts.find((c) => c.key === k.key);
+        if (hit) {
+          if (keys.length === 1) amountAsWritten.set(a.text, asWritten(hit));
+          continue;
+        }
         if (srcClaims.amounts.some((c) => c.key === k.key))
           pushIssue(issues, "AMOUNT_NOT_IN_QUOTE", "warning", `The amount “${a.text}” appears in the notice, but not in the sentence cited for this step.`);
         else pushIssue(issues, "AMOUNT_NOT_IN_NOTICE", "error", `The amount “${a.text}” does not appear anywhere in your notice.`);
@@ -324,13 +352,13 @@ function verifyTask(
 
     // Prose the model wrote must not introduce values the notice does not contain.
     const prose = normalizeSimple([task.action, task.explanation, task.condition ?? ""].join(" . "));
-    const proseClaims = extractClaims(prose);
+    const proseClaims = extractClaims(prose, fmt.order);
     valuesChecked =
       new Set([...task.dates.map((d) => d.text), ...task.amounts.map((a) => a.text), ...[...proseClaims.dates, ...proseClaims.amounts, ...proseClaims.urls, ...proseClaims.emails].map((c) => c.raw)]).size;
     for (const d of proseClaims.dates) {
-      if (!hasDateKey(srcClaims.dates, d.key))
+      if (!hasDateKey(srcClaims.dates, d))
         pushIssue(issues, "PROSE_VALUE_NOT_IN_NOTICE", "error", `The step text mentions the date “${d.raw}”, which is not in your notice.`);
-      else if (!hasDateKey(quoteClaims.dates, d.key))
+      else if (!hasDateKey(quoteClaims.dates, d))
         pushIssue(issues, "PROSE_VALUE_NOT_IN_QUOTE", "warning", `The step text mentions the date “${d.raw}”, which is not in the cited sentence.`);
     }
     for (const a of proseClaims.amounts) {
@@ -384,7 +412,7 @@ function verifyTask(
 
   const status: EvidenceStatus = issues.some((i) => i.severity === "error")
     ? "unsupported"
-    : issues.length > 0
+    : issues.some((i) => i.severity === "warning")
       ? "needs_review"
       : "supported";
 
@@ -409,7 +437,7 @@ function verifyTask(
       condition,
       explanation: task.explanation,
       dates: task.dates.map((d) => d.text),
-      amounts: task.amounts.map((a) => a.text),
+      amounts: task.amounts.map((a) => amountAsWritten.get(a.text) ?? a.text),
       evidence: { status, quote: span ? source.slice(span.start, span.end) : task.quote, span, issues },
     },
     followUp,
@@ -422,8 +450,9 @@ function verifyTask(
 
 export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan {
   const srcNorm = normalizeWithMap(source);
-  const srcClaims = extractClaims(srcNorm.text);
-  const sentences = analyseSentences(source);
+  const fmt = numericDateOrder(srcNorm.text);
+  const srcClaims = extractClaims(srcNorm.text, fmt.order);
+  const sentences = analyseSentences(source, fmt.order);
   const clauses = conditionalClauses(source);
 
   const seen = new Set<string>();
@@ -439,7 +468,7 @@ export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan
     while (seen.has(id)) id = `${t.id}-${n++}`;
     const dup = id !== t.id;
     seen.add(id);
-    const { task, followUp } = verifyTask(t, id, source, srcNorm, srcClaims, clauses);
+    const { task, followUp } = verifyTask(t, id, source, srcNorm, srcClaims, clauses, fmt);
     if (dup) {
       task.evidence.issues.push({ code: "DUPLICATE_ID", severity: "warning", message: "The step shared an identifier with another step; it was renamed." });
       if (task.evidence.status === "supported") task.evidence.status = "needs_review";

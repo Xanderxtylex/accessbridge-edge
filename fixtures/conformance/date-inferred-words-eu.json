@@ -1,0 +1,45 @@
+{
+  "id": "date-inferred-words-eu",
+  "synthetic": "SYNTHETIC. Rhine Valley Employment Agency is fictional.",
+  "notice": "RHINE VALLEY EMPLOYMENT AGENCY\nApplicants must upload their CV before 03/12/2026.\nInterviews take place on 9 January 2027.\nThe registration fee is €15.",
+  "description": "EU notice: the month-name date (9 January 2027) puts the day first, so 03/12/2026 is read as 3 December 2026.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "deadline",
+        "mandatory": true,
+        "deadline": "stated",
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Upload your CV",
+        "dates": [
+          {
+            "text": "03/12/2026"
+          }
+        ],
+        "quote": "Applicants must upload their CV before 03/12/2026."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "followUpsFromModel": 0,
+    "otherQuestions": 0,
+    "planStatus": "needs_review",
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "supported",
+        "sourceLocated": true,
+        "quoteSupport": "not_judged",
+        "condition": null,
+        "issueCodes": [
+          "DATE_FORMAT_INFERRED"
+        ]
+      }
+    ]
+  }
+}

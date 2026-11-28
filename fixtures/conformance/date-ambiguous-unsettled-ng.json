@@ -1,0 +1,45 @@
+{
+  "id": "date-ambiguous-unsettled-ng",
+  "synthetic": "SYNTHETIC. Lagoon City University is fictional.",
+  "notice": "LAGOON CITY UNIVERSITY - EXAMS OFFICE\nAll final-year students must submit the clearance form to the Exams Office by 03/12/2026.\nA late fee of ₦5,000 applies after that.",
+  "description": "Nothing in the notice settles the numeric date format: 03/12/2026 could be 3 December or 12 March. Needs review, never a silent pick.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "deadline",
+        "mandatory": true,
+        "deadline": "stated",
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Submit the clearance form to the Exams Office",
+        "dates": [
+          {
+            "text": "03/12/2026"
+          }
+        ],
+        "quote": "All final-year students must submit the clearance form to the Exams Office by 03/12/2026."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "followUpsFromModel": 0,
+    "otherQuestions": 0,
+    "planStatus": "needs_review",
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "needs_review",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": null,
+        "issueCodes": [
+          "DATE_AMBIGUOUS"
+        ]
+      }
+    ]
+  }
+}

@@ -13,9 +13,16 @@ export interface Claim {
 }
 
 export interface DateClaim extends Claim {
-  /** True for numeric day/month forms where day<=12 and month<=12 and they differ. */
+  /** True for a numeric date that reads differently day-first and month-first, when the notice does not settle the format. */
   ambiguous: boolean;
+  /** The other reading's key when ambiguous (month-first if `key` is day-first). */
+  alt?: string;
+  /** True when a numeric date would be ambiguous but the notice settles the format (see numericDateOrder). */
+  inferred?: boolean;
 }
+
+/** How numeric dates (a/b/yyyy) are read: day-first, month-first, or not settled by the notice. */
+export type NumericOrder = "dmy" | "mdy" | null;
 
 export interface ClaimSet {
   dates: DateClaim[];
@@ -38,9 +45,10 @@ const validDay = (d: number, m: number) => d >= 1 && d <= 31 && m >= 1 && m <= 1
 const dateKey = (y: string | undefined, m: number, d: number) => `${y ?? "????"}-${pad(m)}-${pad(d)}`;
 
 interface Range { start: number; end: number }
+const NUMERIC = /\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/g;
 const overlaps = (r: Range[], s: number, e: number) => r.some((x) => s < x.end && e > x.start);
 
-export function extractDates(text: string): DateClaim[] {
+export function extractDates(text: string, order: NumericOrder = null): DateClaim[] {
   const found: DateClaim[] = [];
   const used: Range[] = [];
   const push = (m: RegExpExecArray, key: string, ambiguous: boolean) => {
@@ -77,13 +85,70 @@ export function extractDates(text: string): DateClaim[] {
     const mo = MONTHS[m[1]];
     if (validDay(d, mo)) push(m as RegExpExecArray, dateKey(m[3], mo, d), false);
   }
-  // 05/12/2026 (day-first, the Nigerian convention)
-  for (const m of text.matchAll(/\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/g)) {
-    const d = Number(m[1]);
-    const mo = Number(m[2]);
-    if (validDay(d, mo)) push(m as RegExpExecArray, dateKey(m[3], mo, d), d <= 12 && mo <= 12 && d !== mo);
+  // 05/12/2026: day-first unless the notice settles month-first; never silently when both readings are valid.
+  for (const m of text.matchAll(NUMERIC)) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const [d, mo] = order === "mdy" ? [b, a] : [a, b];
+    if (!validDay(d, mo)) continue;
+    const bothReadings = a <= 12 && b <= 12 && a !== b;
+    const start = m.index;
+    const end = m.index + m[0].length;
+    if (overlaps(used, start, end)) continue;
+    used.push({ start, end });
+    found.push({
+      raw: m[0],
+      key: dateKey(m[3], mo, d),
+      start,
+      end,
+      ambiguous: bothReadings && order === null,
+      alt: bothReadings && order === null ? dateKey(m[3], d, mo) : undefined,
+      inferred: bothReadings && order !== null,
+    });
   }
   return found.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * Decide from the WHOLE notice how numeric dates are written. Evidence, strongest first: an explicit format
+ * ("DD/MM/YYYY"), unambiguous numeric dates (25/12/2026 is day-first; 12/25/2026 month-first), then the order of
+ * dates written with month names ("5 December 2026" vs "December 5, 2026"). Mixed evidence settles nothing.
+ * `text` must already be normalised (lower case).
+ */
+export function numericDateOrder(text: string): { order: NumericOrder; reason: string | null } {
+  if (/\bdd[/.-]mm[/.-]yy(?:yy)?\b/.test(text)) return { order: "dmy", reason: "the notice states the format DD/MM/YYYY" };
+  if (/\bmm[/.-]dd[/.-]yy(?:yy)?\b/.test(text)) return { order: "mdy", reason: "the notice states the format MM/DD/YYYY" };
+  let dmy: string | null = null;
+  let mdy: string | null = null;
+  for (const m of text.matchAll(NUMERIC)) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    if (a > 12 && a <= 31 && b <= 12) dmy ??= m[0];
+    if (b > 12 && b <= 31 && a <= 12) mdy ??= m[0];
+  }
+  if (dmy && !mdy) return { order: "dmy", reason: `other dates in this notice (such as “${dmy}”) are written day first` };
+  if (mdy && !dmy) return { order: "mdy", reason: `other dates in this notice (such as “${mdy}”) are written month first` };
+  if (dmy && mdy) return { order: null, reason: null };
+  const wordsDmy = new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}\\b`).test(text);
+  const wordsMdy = new RegExp(`\\b${MONTH_RE}\\b\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b`).test(text);
+  if (wordsDmy && !wordsMdy) return { order: "dmy", reason: "dates written with month names in this notice put the day first" };
+  if (wordsMdy && !wordsDmy) return { order: "mdy", reason: "dates written with month names in this notice put the month first" };
+  return { order: null, reason: null };
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2026-12-03" -> "3 December 2026"; "????-12-03" -> "3 December". */
+export function formatDateKey(key: string): string {
+  const [y, m, d] = key.split("-");
+  return `${Number(d)} ${MONTH_NAMES[Number(m) - 1]}${y === "????" ? "" : ` ${y}`}`;
+}
+
+/** Two date claims denote the same date under any reading either of them allows. */
+export function sameDate(a: { key: string; alt?: string }, b: { key: string; alt?: string }): boolean {
+  const ak = [a.key, a.alt].filter((x): x is string => !!x);
+  const bk = [b.key, b.alt].filter((x): x is string => !!x);
+  return ak.some((x) => bk.some((y) => dateKeysMatch(x, y)));
 }
 
 const CURRENCY_PREFIX: Record<string, string> = {
@@ -155,11 +220,11 @@ function extractBareDomains(text: string, emails: Claim[], urls: Claim[]): Claim
   return out;
 }
 
-export function extractClaims(text: string): ClaimSet {
+export function extractClaims(text: string, order: NumericOrder = null): ClaimSet {
   const emails = extractEmails(text);
   const urls = extractUrls(text);
   return {
-    dates: extractDates(text),
+    dates: extractDates(text, order),
     amounts: extractAmounts(text),
     urls: [...urls, ...extractBareDomains(text, emails, urls)],
     emails,
@@ -174,6 +239,7 @@ export function dateKeysMatch(a: string, b: string): boolean {
   return ar.join("-") === br.join("-") && (ay === "????" || by === "????");
 }
 
-export function hasDateKey(set: { key: string }[], key: string): boolean {
-  return set.some((c) => dateKeysMatch(c.key, key));
+export function hasDateKey(set: { key: string; alt?: string }[], key: string | { key: string; alt?: string }): boolean {
+  const k = typeof key === "string" ? { key } : key;
+  return set.some((c) => sameDate(c, k));
 }

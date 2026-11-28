@@ -279,11 +279,21 @@ function StepItem({ task, done, onToggle, onShow }: { task: VerifiedTask; done: 
           <summary>Evidence from your notice</summary>
           <blockquote className="evidence">{task.evidence.quote}</blockquote>
           {task.explanation && <p>{task.explanation}</p>}
-          {task.evidence.issues.length > 0 && (
+          {task.evidence.issues.some((i) => i.severity !== "info") && (
             <>
               <p style={{ marginBottom: 0 }}><strong>Warnings:</strong></p>
               <ul>
-                {task.evidence.issues.map((i, k) => (
+                {task.evidence.issues.filter((i) => i.severity !== "info").map((i, k) => (
+                  <li key={k}>{i.message}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {task.evidence.issues.some((i) => i.severity === "info") && (
+            <>
+              <p style={{ marginBottom: 0 }}><strong>Note:</strong></p>
+              <ul>
+                {task.evidence.issues.filter((i) => i.severity === "info").map((i, k) => (
                   <li key={k}>{i.message}</li>
                 ))}
               </ul>

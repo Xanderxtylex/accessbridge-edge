@@ -1,0 +1,45 @@
+{
+  "id": "date-inferred-mdy-us",
+  "synthetic": "SYNTHETIC. Lakeview County Health Clinic is fictional.",
+  "notice": "LAKEVIEW COUNTY HEALTH CLINIC\nPatients must confirm the appointment by 03/12/2026.\nThe clinic is closed on 12/25/2026.\nThe co-payment is USD 20.",
+  "description": "US notice: 12/25/2026 settles month-first, so 03/12/2026 is read as 12 March 2026 and the reason is stated. (The co-payment sentence is uncovered, so the plan as a whole needs review.)",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "deadline",
+        "mandatory": true,
+        "deadline": "stated",
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Confirm the appointment",
+        "dates": [
+          {
+            "text": "03/12/2026"
+          }
+        ],
+        "quote": "Patients must confirm the appointment by 03/12/2026."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "followUpsFromModel": 0,
+    "otherQuestions": 0,
+    "planStatus": "needs_review",
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "supported",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": null,
+        "issueCodes": [
+          "DATE_FORMAT_INFERRED"
+        ]
+      }
+    ]
+  }
+}
