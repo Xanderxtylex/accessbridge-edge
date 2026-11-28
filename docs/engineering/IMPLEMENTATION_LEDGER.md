@@ -1,6 +1,6 @@
 # Implementation ledger
 
-Status scale: Planned → Implemented → Locally Tested → Integration Tested → Deployment Verified. Evidence levels E0–E3 are defined in `REVIEW_CONTRACT.md`. Every row cites evidence in `EVIDENCE_REGISTER.md`. Last updated 2026-11-25 at code commit `3cf46f2`.
+Status scale: Planned → Implemented → Locally Tested → Integration Tested → Deployment Verified. Evidence levels E0–E3 are defined in `REVIEW_CONTRACT.md`. Every row cites evidence in `EVIDENCE_REGISTER.md`. Last updated 2026-11-28 (deployed-origin smoke results, R11) at code commit `95de753`.
 
 | Feature | Status | Level | Evidence (see register) |
 |---|---|---|---|
@@ -19,15 +19,20 @@ Status scale: Planned → Implemented → Locally Tested → Integration Tested 
 | Chrome built-in model available + generating on this PC (direct Prompt API) | Observed once, manual | E2 (manual, not automated) | R5, `evidence/01-hardware-feasibility.md` |
 | `initializeDeviceModel()` from a user click | Run live from real clicks (probe buttons and the Analyse click) | E2 | R9 |
 | App Check, debug provider on localhost | Locally Tested live (token obtained; unregistered token correctly 403; registered token accepted) | E2 | 02/03 evidence docs |
-| App Check, reCAPTCHA Enterprise on the deployed origin | **Configured in console by owner; NOT exercised from the deployed origin** | E1 | pending preview/prod deploy with env vars |
+| App Check, reCAPTCHA Enterprise on the deployed origin | **Deployment Verified (manual, owner, once)**: exchangeToken 200, no debug token | E3 | R11, `evidence/04-deployed-results.md` |
+| Firebase AI Logic live, `on_device` from the deployed origin | **Deployment Verified (manual, owner, once)**: 0 generateContent requests, badge on-device, 43,107 ms, 1 step | E3 | R11 |
+| Firebase AI Logic live, `in_cloud` from the deployed origin | **Deployment Verified (manual, owner, once)**: generateContent 200, badge cloud, 2,587 ms | E3 | R11 |
+| Offline + Cloud only fails closed, nothing sent, no checklist | **Deployment Verified (manual, owner, once)** | E3 | R11 |
+| Quote *supports* its step (not merely exists) | **Not implemented — adverse finding F1** (wrong-but-present quote shown as "Source located") | E0 | R11 F1; Phase 1 |
+| Offline fallback to a ready on-device model | **Not implemented — finding F2** | E0 | R11 F2; Phase 1 |
 | Debug provider cannot exist in production builds; no secret in build or git history | Locally Tested | E2 | R3 |
 | Production dependency audit | Resolved (0 findings via override); override not exercised at runtime | E2 | R4, `docs/security.md` |
-| Deployment (Vercel) | Sample-only build deployed; smoke tests passed against it; **target is production, not preview — owner decision pending**; stale vs current code; live AI not configured there | E3 for the sample-only build only | R6 |
+| Deployment (Vercel) | Production `dpl_59zWMHaEzF53XX9mEBU27BhFwxCL` (code = `de3c3d0`) on `accessbridge-ai-rho.vercel.app`, live Firebase configured; rollback target `dpl_CrV9XcMhRFsFawemGxLdehzYGvc8` (old sample-only) | E3 | R6 (old), R11 |
 | NVDA / TalkBack manual testing | Planned | E0 | not performed |
 | Testing with blind / low-vision users | Planned | E0 | not performed — never claim |
 
 ## Known limitations
-- The checker is lexical: it shows a quote is present and values fit it; it cannot detect a model's misreading. Observed: Chrome's local model omitted a task in a direct test (R5).
+- The checker is lexical: it shows a quote is present and values fit it; it cannot detect a model's misreading. **Observed on the deployed origin (F1): an existing but non-supporting quote was shown as "Source located".** Observed: Chrome's local model omitted a task in a direct test (R5).
 - English date formats only; numeric dates read day-first and flagged ambiguous when both parts ≤ 12.
 - No CSP header yet (P2). No rate limiting of our own (Firebase App Check/quotas for the cloud path).
 - Progress is in memory only (by design).

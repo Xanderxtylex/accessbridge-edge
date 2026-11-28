@@ -1,0 +1,110 @@
+npm notice run accessbridge-ai@0.1.0 verify
+npm notice run npm run typecheck && npm run lint && npm test && npm run build && npm run scan:secrets:selftest && npm run scan:secrets && npm run test:e2e && npm run audit:prod
+npm notice run accessbridge-ai@0.1.0 typecheck
+npm notice run tsc --noEmit
+npm notice run accessbridge-ai@0.1.0 lint
+npm notice run eslint
+npm notice run accessbridge-ai@0.1.0 test
+npm notice run vitest run
+
+ RUN  v5.1.2 C:/Users/Xerxes/Projects/Nexa-Digitals-Gig/AccessBridge-AI
+
+
+ Test Files  7 passed (7)
+      Tests  146 passed (146)
+   Start at  14:16:46
+   Duration  1.96s (import 54%, tests 27%, transform 16%, worker 3%)
+
+npm notice run accessbridge-ai@0.1.0 build
+npm notice run next build
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 185ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.4s
+  Running TypeScript ...
+  Finished TypeScript in 7.5s ...
+  Collecting page data using 5 workers ...
+  Generating static pages using 5 workers (0/4) ...
+  Generating static pages using 5 workers (1/4) 
+  Generating static pages using 5 workers (2/4) 
+  Generating static pages using 5 workers (3/4) 
+✓ Generating static pages using 5 workers (4/4) in 3.7s
+Turbopack build encountered 1 warning:
+./
+Warning: Failed to find font override values for font `Atkinson Hyperlegible Next`
+Skipping generating a fallback font.
+
+
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+
+○  (Static)  prerendered as static content
+
+npm notice run accessbridge-ai@0.1.0 scan:secrets:selftest
+npm notice run node scripts/scan-secrets.mjs selftest
+ok   google-api-key-shaped (AIza...)
+ok   app-check-debug-token VALUE
+ok   debug mode enabled in production build
+ok   NEXT_PUBLIC debug flag value inlined in build
+ok   debug token printed with its value
+ok   dev probe present in production build
+ok   gemini/google server api key env name
+ok   private key block
+ok   service-account json
+npm notice run accessbridge-ai@0.1.0 scan:secrets
+npm notice run node scripts/scan-secrets.mjs
+secret scan (all): 172 build files, 12 commits scanned; public web key known (allowed in client bundle only)
+no findings
+npm notice run accessbridge-ai@0.1.0 test:e2e
+npm notice run playwright test
+[WebServer] npm notice run accessbridge-ai@0.1.0 npx
+[WebServer] npm notice run ^"next^" start -p 3100
+
+Running 34 tests using 8 workers
+
+  ✓   7 [desktop] › tests\e2e\journey.spec.ts:99:3 › notice → evidence-checked checklist (sample mode, production build) › skip link is the first tab stop and works (2.4s)
+  ✓   6 [desktop] › tests\e2e\journey.spec.ts:91:3 › notice → evidence-checked checklist (sample mode, production build) › display settings change text size and contrast (3.1s)
+  ✓   5 [desktop] › tests\e2e\journey.spec.ts:81:3 › notice → evidence-checked checklist (sample mode, production build) › invalid input shows a recoverable error and moves focus to it (3.4s)
+  ✓   8 [desktop] › tests\e2e\journey.spec.ts:107:3 › notice → evidence-checked checklist (sample mode, production build) › no horizontal scrolling at the viewport width (4.0s)
+  ✓   4 [desktop] › tests\e2e\journey.spec.ts:70:3 › notice → evidence-checked checklist (sample mode, production build) › flawed checklist is flagged, not accepted (fail-closed negative demo) (3.7s)
+  ✓   1 [desktop] › tests\e2e\journey.spec.ts:49:3 › notice → evidence-checked checklist (sample mode, production build) › walkthrough: current step, previous/next, evidence fragment, keyboard only (4.3s)
+  ✓   2 [desktop] › tests\e2e\journey.spec.ts:12:3 › notice → evidence-checked checklist (sample mode, production build) › golden path with keyboard and screen-reader semantics (5.2s)
+  ✓  12 [desktop] › tests\e2e\journey.spec.ts:166:3 › trust tiers and wording (rendered page) › a step with no dates or amounts says there was nothing to check, not 'consistent' (1.9s)
+  ✓  11 [desktop] › tests\e2e\journey.spec.ts:150:3 › trust tiers and wording (rendered page) › each step shows three separate tiers; 'source located' never claims correctness (2.4s)
+  ✓  13 [desktop] › tests\e2e\journey.spec.ts:175:5 › trust tiers and wording (rendered page) › no forbidden wording anywhere in the rendered results (sample 1) incl. aria-labels (2.3s)
+  ✓  10 [desktop] › tests\e2e\journey.spec.ts:130:3 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › initial page has no axe violations (4.0s)
+  ✓  15 [desktop] › tests\e2e\journey.spec.ts:186:3 › trust tiers and wording (rendered page) › no forbidden wording on the start page or the error state (1.9s)
+  ✓  14 [desktop] › tests\e2e\journey.spec.ts:175:5 › trust tiers and wording (rendered page) › no forbidden wording anywhere in the rendered results (sample 2) incl. aria-labels (2.2s)
+  ✓  16 [desktop] › tests\e2e\journey.spec.ts:197:3 › sample mode makes no AI-service network calls › sample mode never contacts Google or Firebase, whatever the build configuration (1.7s)
+  ✓  17 [desktop] › tests\e2e\journey.spec.ts:210:1 › sample 3: a step drawn from text aimed at the AI is refused and the warning is shown (1.8s)
+  ✓   3 [desktop] › tests\e2e\journey.spec.ts:119:5 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › results page has no axe violations (normal contrast) (8.3s)
+  ✓   9 [desktop] › tests\e2e\journey.spec.ts:119:5 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › results page has no axe violations (high contrast) (6.5s)
+  ✓  20 [mobile] › tests\e2e\journey.spec.ts:81:3 › notice → evidence-checked checklist (sample mode, production build) › invalid input shows a recoverable error and moves focus to it (2.1s)
+  ✓  21 [mobile] › tests\e2e\journey.spec.ts:70:3 › notice → evidence-checked checklist (sample mode, production build) › flawed checklist is flagged, not accepted (fail-closed negative demo) (2.2s)
+  ✓  18 [mobile] › tests\e2e\journey.spec.ts:12:3 › notice → evidence-checked checklist (sample mode, production build) › golden path with keyboard and screen-reader semantics (3.0s)
+  ✓  22 [mobile] › tests\e2e\journey.spec.ts:91:3 › notice → evidence-checked checklist (sample mode, production build) › display settings change text size and contrast (1.7s)
+  ✓  23 [mobile] › tests\e2e\journey.spec.ts:99:3 › notice → evidence-checked checklist (sample mode, production build) › skip link is the first tab stop and works (1.5s)
+  ✓  19 [mobile] › tests\e2e\journey.spec.ts:49:3 › notice → evidence-checked checklist (sample mode, production build) › walkthrough: current step, previous/next, evidence fragment, keyboard only (3.4s)
+  ✓  24 [mobile] › tests\e2e\journey.spec.ts:107:3 › notice → evidence-checked checklist (sample mode, production build) › no horizontal scrolling at the viewport width (2.1s)
+  ✓  29 [mobile] › tests\e2e\journey.spec.ts:166:3 › trust tiers and wording (rendered page) › a step with no dates or amounts says there was nothing to check, not 'consistent' (1.9s)
+  ✓  28 [mobile] › tests\e2e\journey.spec.ts:150:3 › trust tiers and wording (rendered page) › each step shows three separate tiers; 'source located' never claims correctness (2.4s)
+  ✓  30 [mobile] › tests\e2e\journey.spec.ts:175:5 › trust tiers and wording (rendered page) › no forbidden wording anywhere in the rendered results (sample 1) incl. aria-labels (2.3s)
+  ✓  32 [mobile] › tests\e2e\journey.spec.ts:186:3 › trust tiers and wording (rendered page) › no forbidden wording on the start page or the error state (1.5s)
+  ✓  31 [mobile] › tests\e2e\journey.spec.ts:175:5 › trust tiers and wording (rendered page) › no forbidden wording anywhere in the rendered results (sample 2) incl. aria-labels (2.0s)
+  ✓  27 [mobile] › tests\e2e\journey.spec.ts:130:3 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › initial page has no axe violations (3.4s)
+  ✓  33 [mobile] › tests\e2e\journey.spec.ts:197:3 › sample mode makes no AI-service network calls › sample mode never contacts Google or Firebase, whatever the build configuration (1.5s)
+  ✓  34 [mobile] › tests\e2e\journey.spec.ts:210:1 › sample 3: a step drawn from text aimed at the AI is refused and the warning is shown (1.5s)
+  ✓  26 [mobile] › tests\e2e\journey.spec.ts:119:5 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › results page has no axe violations (high contrast) (5.2s)
+  ✓  25 [mobile] › tests\e2e\journey.spec.ts:119:5 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › results page has no axe violations (normal contrast) (5.2s)
+
+  34 passed (29.0s)
+npm notice run accessbridge-ai@0.1.0 audit:prod
+npm notice run npm audit --omit=dev
+found 0 vulnerabilities
+exit=0
