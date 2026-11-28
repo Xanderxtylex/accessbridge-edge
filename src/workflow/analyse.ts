@@ -12,7 +12,7 @@ import {
   overallOrigin,
 } from "@/core/chunk";
 import { validateNotice } from "@/core/notice";
-import { type Candidate, candidateSentences, type DeviceMethod, noticeTitle, parseSentenceAnswer, taskFromSentence } from "@/core/sentences";
+import { type Candidate, candidateSentences, type DeviceMethod, noticeTitle, parseSentenceAnswer, tasksFromSentence } from "@/core/sentences";
 import type { Origin } from "@/core/origin";
 import type { VerifiedPlan } from "@/core/schema";
 import { verifyProposal } from "@/core/verify";
@@ -112,8 +112,8 @@ async function runSentence(c: Candidate, title: string, provider: InferenceProvi
     const parsed = parseSentenceAnswer(outcome.rawText);
     if (!parsed.ok)
       return { chunk: c, origin: outcome.origin, latencyMs: outcome.latencyMs, proposal: null, error: { code: parsed.code, message: parsed.message } };
-    const task = taskFromSentence(c, parsed.answer);
-    return { chunk: c, origin: outcome.origin, latencyMs: outcome.latencyMs, proposal: { tasks: task ? [task] : [], unknowns: [] } };
+    const tasks = tasksFromSentence(c, parsed.answer);
+    return { chunk: c, origin: outcome.origin, latencyMs: outcome.latencyMs, proposal: { tasks, unknowns: [] } };
   } catch (e) {
     const err =
       e instanceof InferenceError

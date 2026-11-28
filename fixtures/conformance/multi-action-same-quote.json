@@ -1,0 +1,64 @@
+{
+  "id": "multi-action-same-quote",
+  "synthetic": "SYNTHETIC. Northgate College is fictional.",
+  "description": "Sentence mode: one sentence with two actions becomes two steps that cite the same sentence. Both are supported.",
+  "notice": "NORTHGATE COLLEGE BURSARY\nStudents must pay the clearance fee of $40 at the bursary and print the payment receipt.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "payment",
+        "mandatory": true,
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [
+          {
+            "text": "$40"
+          }
+        ],
+        "condition": null,
+        "explanation": "",
+        "action": "Pay the clearance fee of $40 at the bursary",
+        "quote": "Students must pay the clearance fee of $40 at the bursary and print the payment receipt."
+      },
+      {
+        "id": "t2",
+        "order": 2,
+        "kind": "payment",
+        "mandatory": true,
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Print the payment receipt",
+        "quote": "Students must pay the clearance fee of $40 at the bursary and print the payment receipt."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "planStatus": "checked",
+    "followUpsFromModel": 0,
+    "otherQuestions": 0,
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "supported",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": null,
+        "issueCodes": []
+      },
+      {
+        "id": "t2",
+        "status": "supported",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": null,
+        "issueCodes": []
+      }
+    ]
+  }
+}

@@ -16,7 +16,7 @@ interface Fixture {
   proposal: unknown;
   expected: {
     planStatus: string;
-    tasks: { id: string; status: string; sourceLocated: boolean; quoteSupport: string; condition: string | null; issueCodes: string[] }[];
+    tasks: { id: string; status: string; sourceLocated: boolean; quoteSupport: string; condition: string | null; issueCodes: string[]; messagesContain?: string[] }[];
     followUpsFromModel: number;
     otherQuestions: number;
   };
@@ -43,6 +43,7 @@ describe("conformance fixtures", () => {
         expect(t.tiers.quoteSupport).toBe(e.quoteSupport);
         expect(t.condition).toBe(e.condition);
         expect(t.evidence.issues.map((i) => i.code).sort()).toEqual([...e.issueCodes].sort());
+        for (const m of e.messagesContain ?? []) expect(t.evidence.issues.map((i) => i.message)).toContain(m);
       }
       expect(plan.followUps.filter((q) => q.source === "model")).toHaveLength(f.expected.followUpsFromModel);
       expect(plan.otherQuestions).toHaveLength(f.expected.otherQuestions);

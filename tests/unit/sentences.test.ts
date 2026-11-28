@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AnalyseOptions, InferenceProvider } from "@/ai/types";
 import { InferenceError } from "@/ai/types";
-import { candidateSentences, noticeTitle, parseSentenceAnswer, taskFromSentence } from "@/core/sentences";
+import { candidateSentences, noticeTitle, parseSentenceAnswer, tasksFromSentence } from "@/core/sentences";
 import { verifyProposal } from "@/core/verify";
 import { EVAL_CASES } from "@/fixtures/eval";
 import { analyseBySentence } from "@/workflow/analyse";
@@ -36,8 +36,8 @@ describe("candidateSentences", () => {
 
 describe("parseSentenceAnswer", () => {
   it("accepts null or empty condition", () => {
-    expect(parseSentenceAnswer('{"isStep":true,"action":"Pay","condition":null}').ok).toBe(true);
-    expect(parseSentenceAnswer('```json\n{"isStep":false,"action":"","condition":""}\n```').ok).toBe(true);
+    expect(parseSentenceAnswer('{"isStep":true,"actions":[{"action":"Pay","condition":null}]}').ok).toBe(true);
+    expect(parseSentenceAnswer('```json\n{"isStep":false,"actions":[]}\n```').ok).toBe(true);
   });
   it("fails closed", () => {
     expect(parseSentenceAnswer("yes").ok).toBe(false);
@@ -51,7 +51,7 @@ describe("taskFromSentence", () => {
   const pay = cands.find((c) => c.text.includes("₦25,000"))!;
 
   it("quote is the sentence; values come from the sentence, not the model", () => {
-    const t = taskFromSentence(pay, { isStep: true, action: "Pay the registration fee of ₦25,000 at the bursary", condition: "" })!;
+    const t = tasksFromSentence(pay, { isStep: true, actions: [{ action: "Pay the registration fee of ₦25,000 at the bursary", condition: "" }] })[0];
     expect(t.quote).toBe(pay.text);
     expect(t.amounts).toEqual([{ text: "₦25,000" }]);
     expect(t.kind).toBe("payment");
@@ -62,14 +62,43 @@ describe("taskFromSentence", () => {
   });
 
   it("the verifier still catches an action that invents a value", () => {
-    const t = taskFromSentence(pay, { isStep: true, action: "Pay ₦99,000 at the bursary", condition: "" })!;
+    const t = tasksFromSentence(pay, { isStep: true, actions: [{ action: "Pay ₦99,000 at the bursary", condition: "" }] })[0];
     const plan = verifyProposal(notice, { tasks: [t], unknowns: [] });
     expect(plan.tasks[0].evidence.status).not.toBe("supported");
   });
 
+  it("multi-action: up to 3 steps from one sentence, same quote, values split by what each action mentions", () => {
+    const n = "NORTHGATE COLLEGE BURSARY\nStudents must pay the clearance fee of $40 at the bursary and print the payment receipt.";
+    const [c] = candidateSentences(n);
+    const ts = tasksFromSentence(c, {
+      isStep: true,
+      actions: [
+        { action: "Pay the clearance fee of $40 at the bursary", condition: "" },
+        { action: "Print the payment receipt", condition: "" },
+        { action: "Keep the receipt", condition: "" },
+        { action: "A fourth action is dropped", condition: "" },
+      ],
+    });
+    expect(ts.map((t) => t.id)).toEqual(["s1", "s2", "s3"]);
+    expect(ts.every((t) => t.quote === c.text)).toBe(true);
+    expect(ts[0].amounts).toEqual([{ text: "$40" }]);
+    expect(ts[1].amounts).toEqual([]);
+    const plan = verifyProposal(n, { tasks: ts.slice(0, 2), unknowns: [] });
+    expect(plan.tasks.map((t) => t.evidence.status)).toEqual(["supported", "supported"]);
+  });
+
+  it("multi-action: a value no action mentions goes to every action", () => {
+    const n = "Students must pay the fee of $40 and print the receipt by 3 December 2026.";
+    const [c] = candidateSentences(n);
+    const ts = tasksFromSentence(c, { isStep: true, actions: [{ action: "Pay the fee of $40", condition: "" }, { action: "Print the receipt", condition: "" }] });
+    expect(ts[0].dates).toEqual([{ text: "3 December 2026" }]);
+    expect(ts[1].dates).toEqual([{ text: "3 December 2026" }]);
+    expect(ts[1].amounts).toEqual([]);
+  });
+
   it("no step when the model says no or gives no action", () => {
-    expect(taskFromSentence(pay, { isStep: false, action: "", condition: "" })).toBeNull();
-    expect(taskFromSentence(pay, { isStep: true, action: "", condition: "" })).toBeNull();
+    expect(tasksFromSentence(pay, { isStep: false, actions: [{ action: "", condition: "" }] })).toEqual([]);
+    expect(tasksFromSentence(pay, { isStep: true, actions: [{ action: "", condition: "" }] })).toEqual([]);
   });
 });
 
@@ -93,10 +122,10 @@ describe("analyseBySentence", () => {
       notice,
       fake((s) =>
         s.includes("email")
-          ? '{"isStep":false,"action":"","condition":""}'
+          ? '{"isStep":false,"actions":[]}'
           : s.includes("Examinations")
             ? new InferenceError("TIMEOUT", "The analysis took too long and was stopped.")
-            : JSON.stringify({ isStep: true, action: `Do this: ${s.slice(0, 60)}`, condition: "" }),
+            : JSON.stringify({ isStep: true, actions: [{ action: `Do this: ${s.slice(0, 60)}`, condition: "" }] }),
       ),
       opts(),
     );
