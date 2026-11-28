@@ -30,7 +30,7 @@ export const modeFromPreference = (p: AnalyseOptions["preference"]): SdkMode =>
 
 const usesDevice = (m: SdkMode) => m !== "only_in_cloud";
 
-const models = new Map<SdkMode, Promise<GenerativeModel>>();
+const models = new Map<string, Promise<GenerativeModel>>();
 let appCheck: AppCheckInstance | null = null;
 
 function isLocalHost(): boolean {
@@ -51,11 +51,19 @@ export function diagnose(e: unknown): string {
 }
 
 /** Initialise Firebase, App Check and the hybrid model lazily, in the browser only. */
-async function getModel(mode: SdkMode): Promise<GenerativeModel> {
+type ModelKind = "plan" | "transcribe";
+
+const TRANSCRIBE_INSTRUCTION =
+  "Transcribe ALL text in the attached image or audio exactly as written or spoken, in reading order. Keep dates, amounts, " +
+  "names, links and numbers exactly as they appear. Output only the transcription, with line breaks between lines. " +
+  "Do not summarise, translate, correct or add anything. If there is no text or speech, output nothing.";
+
+async function getModel(mode: SdkMode, kind: ModelKind = "plan"): Promise<GenerativeModel> {
   if (typeof window === "undefined") {
     throw new InferenceError("PROVIDER_ERROR", "AI analysis runs in your browser, not on the server.");
   }
-  const cached = models.get(mode);
+  const cacheKey = `${kind}:${mode}` as const;
+  const cached = models.get(cacheKey);
   if (cached) return cached;
 
   const cfg = readConfig();
@@ -95,6 +103,18 @@ async function getModel(mode: SdkMode): Promise<GenerativeModel> {
     }
 
     const aiInstance = ai.getAI(app, { backend: new ai.GoogleAIBackend() });
+    if (kind === "transcribe")
+      return ai.getGenerativeModel(aiInstance, {
+        mode: ai.InferenceMode[MODE_KEY[mode]],
+        onDeviceParams: {
+          // Firebase docs: on-device image input is JPEG/PNG only; audio and PDF are not supported on-device.
+          createOptions: {
+            expectedInputs: [{ type: "text", languages: ["en"] }, { type: "image" }],
+            expectedOutputs: [{ type: "text", languages: ["en"] }],
+          },
+        },
+        inCloudParams: { model: cfg.cloudModel, systemInstruction: TRANSCRIBE_INSTRUCTION, generationConfig: { temperature: 0 } },
+      });
     return ai.getGenerativeModel(aiInstance, {
       mode: ai.InferenceMode[MODE_KEY[mode]],
       onDeviceParams: {
@@ -115,11 +135,11 @@ async function getModel(mode: SdkMode): Promise<GenerativeModel> {
       },
     });
   })();
-  models.set(mode, created);
+  models.set(cacheKey, created);
   try {
     return await created;
   } catch (e) {
-    models.delete(mode);
+    models.delete(cacheKey);
     throw mapError(e);
   }
 }
@@ -132,15 +152,16 @@ async function getModel(mode: SdkMode): Promise<GenerativeModel> {
 export async function prepareDeviceModel(
   onProgress: (fraction: number) => void,
   mode: SdkMode = "prefer_on_device",
+  kind: ModelKind = "plan",
 ): Promise<void> {
   if (!usesDevice(mode)) return;
-  const model = await getModel(mode);
+  const model = await getModel(mode, kind);
   try {
     await model.initializeDeviceModel(onProgress);
   } catch (e) {
     throw new InferenceError(
       "DEVICE_UNAVAILABLE",
-      "The on-device model could not be prepared on this computer. Analysis will use the cloud instead.",
+      "The on-device model could not be prepared on this computer. Nothing was sent to the cloud.",
       { cause: e, diagnostic: diagnose(e) },
     );
   }
@@ -255,3 +276,41 @@ export function providerFor(mode: SdkMode): InferenceProvider {
 }
 
 export const firebaseHybridProvider: InferenceProvider = createFirebaseProvider();
+
+/**
+ * Transcribe an image (JPEG/PNG on-device or in the cloud) or an audio clip (cloud only) to plain text.
+ * The origin is what the SDK reports. Accuracy is NOT checked by code; the UI must say so.
+ */
+export async function transcribeMedia(
+  media: Blob,
+  mode: SdkMode,
+  signal: AbortSignal,
+): Promise<{ text: string; origin: InferenceOrigin; latencyMs: number }> {
+  if (mode === "only_on_device" && typeof (globalThis as { LanguageModel?: unknown }).LanguageModel === "undefined")
+    throw new InferenceError("DEVICE_UNAVAILABLE", "This browser cannot run the on-device model. Nothing was sent.");
+  const model = await getModel(mode, "transcribe");
+  const bytes = new Uint8Array(await media.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const started = performance.now();
+  const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  try {
+    const result = await abortable(
+      model.generateContent([TRANSCRIBE_INSTRUCTION, { type: "inlineData", inlineData: { mimeType: media.type, data: btoa(bin) } }], { timeout: REQUEST_TIMEOUT_MS }),
+      AbortSignal.any([signal, timeoutSignal]),
+    );
+    const source = result.response.inferenceSource;
+    if (source !== "on_device" && source !== "in_cloud")
+      throw new InferenceError("PROVIDER_ERROR", "The AI service did not report where the transcription ran, so it was discarded.");
+    return { text: result.response.text().trim(), origin: source, latencyMs: Math.round(performance.now() - started) };
+  } catch (e) {
+    if (timeoutSignal.aborted && !signal.aborted) throw new InferenceError("TIMEOUT", "The transcription took too long and was stopped.");
+    const mapped = mapError(e);
+    if (mode === "only_on_device" && mapped.code !== "CANCELLED" && !(e instanceof InferenceError))
+      throw new InferenceError("DEVICE_UNAVAILABLE", "This device could not transcribe the file with its on-device model. Nothing was sent to the cloud.", {
+        cause: e,
+        diagnostic: mapped.diagnostic,
+      });
+    throw mapped;
+  }
+}

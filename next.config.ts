@@ -15,6 +15,17 @@ export default function config(phase: string): NextConfig {
     ...(phase === PHASE_DEVELOPMENT_SERVER
       ? { logging: { browserToTerminal: false }, experimental: { mcpServer: false } }
       : {}),
+    async headers() {
+      return [
+        {
+          source: "/sw.js",
+          headers: [
+            { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+            { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          ],
+        },
+      ];
+    },
     turbopack: {
       rules: {
         "*.css": {

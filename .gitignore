@@ -47,3 +47,7 @@ next-env.d.ts
 !.env.example
 verify-output.txt
 dev-server.log
+
+# generated offline engines (scripts/copy-assets.mjs)
+/public/ocr/
+/public/pdfjs/

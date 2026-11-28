@@ -1,0 +1,14 @@
+"use client";
+
+import { useEffect } from "react";
+
+/** Registers the offline service worker (public/sw.js) in production builds only. */
+export function ServiceWorker() {
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+      /* offline support is unavailable; the app still works online */
+    });
+  }, []);
+  return null;
+}
