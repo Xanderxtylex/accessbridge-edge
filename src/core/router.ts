@@ -86,3 +86,60 @@ export function recoveryFor(
     return { kind: "offer_cloud", reason: "This device could not complete the analysis." };
   return null;
 }
+
+/* ------------------------------------------------------------------ */
+/* Media inputs: step 1 turns the file into text                        */
+/* ------------------------------------------------------------------ */
+
+export type MediaKind = "image" | "audio";
+
+export interface MediaRouteInput {
+  media: MediaKind;
+  processing: Processing;
+  device: DeviceState | null;
+  /** The on-device model accepts image input here (probed with LanguageModel.availability). */
+  deviceImageInput: boolean;
+  online: boolean;
+  cloudConsent: boolean;
+}
+
+export type MediaRoute =
+  | { kind: "device_model"; sdkMode: "only_on_device"; reason: string }
+  | { kind: "local_ocr"; reason: string; cloudOffer: boolean }
+  | { kind: "cloud"; sdkMode: "only_in_cloud"; reason: string }
+  | { kind: "confirm_cloud"; reason: string }
+  | { kind: "queue"; reason: string }
+  | { kind: "blocked"; reason: string };
+
+/**
+ * Images: the on-device model when it accepts images; otherwise local OCR (always on this device, works offline);
+ * the cloud only when chosen or agreed. Audio: cloud only (no on-device audio path on the web), always disclosed;
+ * offline it can be saved locally to send later, after asking again.
+ */
+export function routeMedia(r: MediaRouteInput): MediaRoute {
+  if (r.media === "audio") {
+    if (r.processing === "device")
+      return { kind: "blocked", reason: "Not supported on this device: voice notes can only be transcribed in the cloud. Choose Auto or Cloud to continue." };
+    if (!r.online) return { kind: "queue", reason: "You're offline. Voice notes need the cloud to be transcribed. You can save it on this device and send it later." };
+    return r.processing === "cloud" || r.cloudConsent
+      ? { kind: "cloud", sdkMode: "only_in_cloud", reason: "Voice notes are transcribed in the cloud." }
+      : { kind: "confirm_cloud", reason: "Voice notes can only be transcribed in the cloud." };
+  }
+  if (r.processing === "cloud") {
+    if (r.online) return { kind: "cloud", sdkMode: "only_in_cloud", reason: "You chose cloud processing." };
+    return { kind: "local_ocr", reason: "You're offline, so the text is read on this device instead.", cloudOffer: false };
+  }
+  if (r.device === "available" && r.deviceImageInput)
+    return { kind: "device_model", sdkMode: "only_on_device", reason: "This device's AI model reads the image; it stays here." };
+  return {
+    kind: "local_ocr",
+    reason: "The text is read on this device by local text recognition; the image stays here.",
+    cloudOffer: r.online && r.processing === "auto",
+  };
+}
+
+/** Basic mode (no AI steps) applies when no on-device model can run and the cloud is not an option right now. */
+export function basicModeApplies(r: { device: DeviceState | null; online: boolean; declinedCloud: boolean; processing: Processing }): boolean {
+  if (r.device === "available") return false;
+  return !r.online || r.declinedCloud || r.processing === "device";
+}

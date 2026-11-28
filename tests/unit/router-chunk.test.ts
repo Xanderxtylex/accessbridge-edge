@@ -152,3 +152,27 @@ describe("chunked analysis, merge and gap re-check", () => {
     expect(mergeRuns([]).proposal.tasks).toHaveLength(0);
   });
 });
+
+describe("media routing", async () => {
+  const { routeMedia, basicModeApplies } = await import("@/core/router");
+  const base = { processing: "auto" as const, device: "available" as const, deviceImageInput: true, online: true, cloudConsent: false };
+  it("image: on-device model when it accepts images, else local OCR with an optional cloud offer", () => {
+    expect(routeMedia({ ...base, media: "image" }).kind).toBe("device_model");
+    expect(routeMedia({ ...base, media: "image", deviceImageInput: false })).toMatchObject({ kind: "local_ocr", cloudOffer: true });
+    expect(routeMedia({ ...base, media: "image", device: "unsupported", online: false })).toMatchObject({ kind: "local_ocr", cloudOffer: false });
+    expect(routeMedia({ ...base, media: "image", processing: "cloud" }).kind).toBe("cloud");
+    expect(routeMedia({ ...base, media: "image", processing: "cloud", online: false }).kind).toBe("local_ocr");
+  });
+  it("audio: cloud only, always disclosed; offline -> queue; device-only -> honestly blocked", () => {
+    expect(routeMedia({ ...base, media: "audio" }).kind).toBe("confirm_cloud");
+    expect(routeMedia({ ...base, media: "audio", cloudConsent: true }).kind).toBe("cloud");
+    expect(routeMedia({ ...base, media: "audio", online: false }).kind).toBe("queue");
+    expect(routeMedia({ ...base, media: "audio", processing: "device" }).kind).toBe("blocked");
+  });
+  it("basic mode only without a usable device model, and only when the cloud is not an option", () => {
+    expect(basicModeApplies({ device: "available", online: false, declinedCloud: false, processing: "auto" })).toBe(false);
+    expect(basicModeApplies({ device: "unsupported", online: false, declinedCloud: false, processing: "auto" })).toBe(true);
+    expect(basicModeApplies({ device: "unsupported", online: true, declinedCloud: true, processing: "auto" })).toBe(true);
+    expect(basicModeApplies({ device: "unsupported", online: true, declinedCloud: false, processing: "auto" })).toBe(false);
+  });
+});

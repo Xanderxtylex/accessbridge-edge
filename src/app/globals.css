@@ -180,3 +180,19 @@ mark { background: var(--mark); color: #000; padding: 0 0.15em; border-radius: 3
 
 ul.tiers { list-style: none; padding: 0; margin: 0.5rem 0; }
 ul.tiers li { margin: 0.35rem 0; max-width: none; }
+
+/* Input tabs (Text / Image / PDF / Voice) */
+.input-panel { margin-top: 1rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 3px solid var(--ink); }
+.tab {
+  font: inherit; font-weight: 700; color: var(--ink); background: var(--panel);
+  border: 2px solid var(--ink); border-bottom: none; border-radius: var(--radius) var(--radius) 0 0;
+  padding: 0.55rem 1.1rem; min-height: 2.75rem; cursor: pointer;
+}
+.tab[aria-selected="true"] { background: var(--ink); color: var(--paper); text-decoration: underline; text-underline-offset: 0.25em; }
+.tabpanel { border: 2px solid var(--ink); border-top: none; border-radius: 0 0 var(--radius) var(--radius); padding: 1rem; background: var(--panel); }
+.dropzone { border: 3px dashed var(--line); border-radius: var(--radius); padding: 1rem; }
+.dropzone.dragging { border-color: var(--accent); background: var(--info-bg); }
+.facts { list-style: none; padding: 0; }
+.facts > li { border: 2px solid var(--line); border-radius: var(--radius); padding: 0.75rem 1rem; margin: 0.75rem 0; background: var(--panel); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }

@@ -1,0 +1,59 @@
+{
+  "deployment": "unknown",
+  "alias": "https://accessbridge-ai-rho.vercel.app",
+  "at": "2026-11-28T08:40:50.988Z",
+  "checks": [
+    {
+      "name": "/ returns 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "/dev/hybrid returns 404",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "/dev/eval returns 404",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "no sourceMappingURL in served JS",
+      "pass": true,
+      "detail": "8 JS files"
+    },
+    {
+      "name": ".map requests blocked",
+      "pass": true,
+      "detail": "statuses 403"
+    },
+    {
+      "name": "exactly one AIza string, equal to NEXT_PUBLIC_FIREBASE_API_KEY",
+      "pass": true,
+      "detail": "distinct=1, matchesEnv=true"
+    },
+    {
+      "name": "no debug-token string",
+      "pass": true,
+      "detail": "searched all served JS + HTML"
+    },
+    {
+      "name": "DevTools issues read",
+      "pass": true,
+      "detail": "2 issue(s): PerformanceIssue, PerformanceIssue"
+    }
+  ],
+  "devtoolsIssues": [
+    {
+      "code": "PerformanceIssue",
+      "kind": "performanceIssueDetails",
+      "performanceIssueType": "DocumentCookie"
+    },
+    {
+      "code": "PerformanceIssue",
+      "kind": "performanceIssueDetails",
+      "performanceIssueType": "DocumentCookie"
+    }
+  ]
+}

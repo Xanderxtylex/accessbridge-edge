@@ -51,3 +51,21 @@ export async function probeDeviceModel(): Promise<CapabilityReport> {
     return { status: "unavailable", browser, explanation: "Could not check the on-device model. Analysis will use the cloud." };
   }
 }
+
+/**
+ * Does the on-device model accept IMAGE input here? Probed, never assumed. Firebase's web hybrid docs list JPEG/PNG
+ * on-device image input (and, as of the docs read 2026-11-28, a Chrome flag for multimodal input).
+ */
+export async function probeDeviceImageInput(): Promise<boolean> {
+  const lm = (globalThis as unknown as { LanguageModel?: LanguageModelGlobal }).LanguageModel;
+  if (!lm) return false;
+  try {
+    const s = await lm.availability({
+      expectedInputs: [{ type: "text", languages: ["en"] }, { type: "image" }],
+      expectedOutputs: [{ type: "text", languages: ["en"] }],
+    });
+    return s === "available";
+  } catch {
+    return false;
+  }
+}

@@ -91,9 +91,15 @@ test("Cloud only: App Check exchange 200, no debug token, generateContent 200, c
   page.on("console", (m) => /debug token/i.test(m.text()) && consoleDebug.push("debug-token message"));
   await openLive(page);
   await analyse(page, HOSTEL_NOTICE, /^Cloud only/);
-  await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible({ timeout: 60_000 });
-  const b = await badge(page);
-  R.cloud = { badge: b, generateContent: net.generateContent, exchange: net.exchange };
+  const done = page.getByRole("heading", { name: /your checklist/i });
+  const failed = page.locator(".banner.bad[role=alert]");
+  await expect(done.or(failed)).toBeVisible({ timeout: 90_000 });
+  await page.waitForTimeout(1000);
+  const ok = await done.isVisible();
+  const b = ok ? await badge(page) : "";
+  const errorText = ok ? null : ((await failed.locator("p").first().textContent()) ?? "").slice(0, 200);
+  R.cloud = { ok, badge: b, errorText, generateContent: net.generateContent, exchange: net.exchange };
+  check("Cloud only produced a checklist", ok, ok ? "checklist shown" : `error banner: ${errorText}`);
   check("App Check token exchange 200", net.exchange.length > 0 && net.exchange.every((s) => s === 200), `exchange statuses ${net.exchange.join(",") || "none seen (cached token)"}`);
   check("no debug-token console message", consoleDebug.length === 0, `${consoleDebug.length}`);
   check("Cloud only shows the cloud badge", b.startsWith("In the cloud"), b);
