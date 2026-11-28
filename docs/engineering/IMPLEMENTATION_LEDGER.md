@@ -1,6 +1,6 @@
 # Implementation ledger
 
-Status scale: Planned → Implemented → Locally Tested → Integration Tested → Deployment Verified. Evidence levels E0–E3 are defined in `REVIEW_CONTRACT.md`. Every row cites evidence in `EVIDENCE_REGISTER.md`. Last updated 2026-11-28 (deployed-origin smoke results, R11) at code commit `95de753`.
+Status scale: Planned → Implemented → Locally Tested → Integration Tested → Deployment Verified. Evidence levels E0–E3 are defined in `REVIEW_CONTRACT.md`. Every row cites evidence in `EVIDENCE_REGISTER.md`. Last updated 2026-11-28 (Phase 1, R13–R15) at code commit `b12d217`.
 
 | Feature | Status | Level | Evidence (see register) |
 |---|---|---|---|
@@ -23,11 +23,15 @@ Status scale: Planned → Implemented → Locally Tested → Integration Tested 
 | Firebase AI Logic live, `on_device` from the deployed origin | **Deployment Verified (manual, owner, once)**: 0 generateContent requests, badge on-device, 43,107 ms, 1 step | E3 | R11 |
 | Firebase AI Logic live, `in_cloud` from the deployed origin | **Deployment Verified (manual, owner, once)**: generateContent 200, badge cloud, 2,587 ms | E3 | R11 |
 | Offline + Cloud only fails closed, nothing sent, no checklist | **Deployment Verified (manual, owner, once)** | E3 | R11 |
-| Quote *supports* its step (not merely exists) | **Not implemented — adverse finding F1** (wrong-but-present quote shown as "Source located") | E0 | R11 F1; Phase 1 |
-| Offline fallback to a ready on-device model | **Not implemented — finding F2** | E0 | R11 F2; Phase 1 |
+| Quote *supports* its step (F1): lexical key-term check, condition check, follow-up relevance | Locally Tested; deployed (`dpl_3RXs…`) | E2 | R14 |
+| Offline fallback to a ready on-device model (F2) | Locally Tested with real SDK + test-double model; deployed; owner check pending | E2 | R15 |
+| Routing policy + pre-send disclosure (Auto / device only / cloud only; consent before cloud) | Locally Tested (unit + e2e); deployed | E2 | R15 |
+| Chunked on-device extraction, merge, per-step origin, mixed labelling | Locally Tested (unit, fake provider) | E2 | `tests/unit/router-chunk.test.ts` |
+| "Re-check missing items in the cloud" (gap chunks only) | Locally Tested (unit, fake provider); UI deployed; no live run yet | E2 | same |
+| Dev-only eval route `/dev/eval` (404 in production) | Implemented; renders under `next dev`; 404 on alias | E2 | R13; numbers pending owner run |
 | Debug provider cannot exist in production builds; no secret in build or git history | Locally Tested | E2 | R3 |
 | Production dependency audit | Resolved (0 findings via override); override not exercised at runtime | E2 | R4, `docs/security.md` |
-| Deployment (Vercel) | Production `dpl_59zWMHaEzF53XX9mEBU27BhFwxCL` (code = `de3c3d0`) on `accessbridge-ai-rho.vercel.app`, live Firebase configured; rollback target `dpl_CrV9XcMhRFsFawemGxLdehzYGvc8` (old sample-only) | E3 | R6 (old), R11 |
+| Deployment (Vercel) | Production `dpl_3RXsxZD5YLZZVAtsJRzmLWRRLbL9` (code `b12d217`) on `accessbridge-ai-rho.vercel.app`; rollback target `dpl_59zWMHaEzF53XX9mEBU27BhFwxCL` (code `de3c3d0`, owner-verified R11) | E3 (scripted checks); owner UI check pending | R11, R13 |
 | NVDA / TalkBack manual testing | Planned | E0 | not performed |
 | Testing with blind / low-vision users | Planned | E0 | not performed — never claim |
 
