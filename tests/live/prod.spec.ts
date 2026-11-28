@@ -123,7 +123,10 @@ test("offline + Cloud only: safe failure or 'Run on this device?' offer; offline
   const net = watchNetwork(page);
   await openLive(page);
   await page.waitForLoadState("networkidle");
+  await expect(page.locator("#device-status")).not.toContainText("Checking this browser", { timeout: 30_000 });
   const ready = (await page.locator("#device-status").textContent())?.includes("ready on this computer") ?? false;
+  // The analysis code is lazy-loaded and warmed when the page is idle; wait for it before cutting the connection.
+  await expect(page.locator("html[data-analysis-cached='1']")).toBeAttached({ timeout: 30_000 });
   await page.context().setOffline(true);
   await page.getByRole("radio", { name: /^Cloud only/ }).check();
   await page.getByLabel("Notice text", { exact: true }).fill(HOSTEL_NOTICE);
@@ -133,18 +136,19 @@ test("offline + Cloud only: safe failure or 'Run on this device?' offer; offline
     await expect(offer).toBeVisible();
     check("offline Cloud only offers 'Run on this device?'", true, "device model ready");
   } else {
-    await expect(page.locator(".banner.bad[role=alert]")).toContainText("offline");
-    check("offline Cloud only fails safely (no device model in this profile)", true, "blocked, nothing sent");
+    await expect(page.getByRole("heading", { name: "Basic mode: text read and key facts found by code, no AI steps." })).toBeVisible();
+    check("offline Cloud only with no device model: Basic mode on this device, nothing sent", true, "Basic mode shown");
   }
   await page.getByRole("radio", { name: "Auto: on this device first" }).check();
   await page.getByRole("button", { name: "Analyse notice" }).click();
   if (ready) {
-    await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible({ timeout: 180_000 });
+    // Sentence mode on the real model: the 13-candidate hostel notice took 274 s in the eval (05-on-device-eval.md).
+    await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible({ timeout: 420_000 });
     const b = await badge(page);
     check("offline Auto runs on this device (F2)", b.startsWith("On this device"), b);
   } else {
-    await expect(page.locator(".banner.bad[role=alert]")).toContainText("offline");
-    check("offline Auto without device model is blocked (F2 not applicable)", true, "no model");
+    await expect(page.getByRole("heading", { name: "Basic mode: text read and key facts found by code, no AI steps." })).toBeVisible();
+    check("offline Auto without device model: Basic mode (F2 not applicable)", true, "no model");
   }
   check("offline: zero successful generateContent", net.generateContent.every((s) => s !== 200), `statuses ${net.generateContent.join(",") || "none"}`);
   R.offline = { deviceReady: ready, generateContent: net.generateContent };

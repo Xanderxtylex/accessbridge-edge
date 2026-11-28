@@ -1,0 +1,82 @@
+{
+  "deployment": "dpl_97nhwKtryBxd3qQgstuqWKhzCfiW",
+  "alias": "https://accessbridge-ai-rho.vercel.app",
+  "at": "2026-11-28T22:06:01.229Z",
+  "checks": [
+    {
+      "name": "/ returns 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "/dev/hybrid returns 404",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "/dev/eval returns 404",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "no sourceMappingURL in served JS",
+      "pass": true,
+      "detail": "8 JS files"
+    },
+    {
+      "name": ".map requests blocked",
+      "pass": true,
+      "detail": "statuses 403"
+    },
+    {
+      "name": "exactly one AIza string, equal to NEXT_PUBLIC_FIREBASE_API_KEY",
+      "pass": true,
+      "detail": "distinct=1, matchesEnv=true"
+    },
+    {
+      "name": "no debug-token string",
+      "pass": true,
+      "detail": "searched all served JS + HTML"
+    },
+    {
+      "name": "DevTools issues read",
+      "pass": true,
+      "detail": "1 issue(s): PerformanceIssue"
+    },
+    {
+      "name": "no debug-token console message",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "Cloud only: App Check refused the automated browser (403); app failed safely",
+      "pass": true,
+      "detail": "exchange 403; generateContent 401; banner: The AI service rejected this app's App Check token, so no analysis was produced.. Cloud path NOT verified by this run: needs a human (non-automated) browser."
+    },
+    {
+      "name": "offline Cloud only offers 'Run on this device?'",
+      "pass": true,
+      "detail": "device model ready"
+    }
+  ],
+  "devtoolsIssues": [
+    {
+      "code": "PerformanceIssue",
+      "kind": "performanceIssueDetails",
+      "performanceIssueType": "DocumentCookie"
+    }
+  ],
+  "cloud": {
+    "ok": false,
+    "badge": "",
+    "errorText": "The AI service rejected this app's App Check token, so no analysis was produced.",
+    "generateContent": [
+      401
+    ],
+    "exchange": [
+      403
+    ],
+    "blockedByAppCheck": true
+  },
+  "cloudStatus": "BLOCKED_IN_AUTOMATION"
+}
