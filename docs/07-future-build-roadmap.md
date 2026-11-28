@@ -36,3 +36,22 @@ Nothing in this file exists in the product. Each item gives its constraints so a
 - **Base edition:** merge the base AccessBridge edition into Edge, which is the main line.
 - **Better local OCR for low-quality photos:** for example deskew and contrast normalisation before Tesseract.
 - **WhatsApp channel production readiness:** a verified business number, and a Meta app review where required.
+
+## 5. Opt-in, provider-agnostic interface for privacy-vetted third-party models (not in this release)
+- **What:** an `InferenceProvider` adapter that a deployment could point at a non-Google model only after a privacy review. The review covers data retention, training use, region, and a DPA.
+  - It would be off by default and named in the consent text before any notice is sent.
+  - Steps from it would carry the same per-step origin and model labels.
+- **Why not now:**
+  - Notices can hold personal and financial details. A second provider widens where that text could go, and the review cannot be done properly before the contest deadline.
+  - The contest scores the Firebase AI Logic integration.
+- **This release:** the cloud fallback uses only a second Gemini model through Firebase AI Logic (see `src/ai/firebase.ts`). It never falls back to any non-Google provider.
+
+## 6. One verifier core in Rust (after the contest)
+- **Today:**
+  - The verifier lives in TypeScript (`src/core/`), and the native apps need it too. Separate Kotlin and Swift copies would have to stay in step with the TypeScript, which is a correctness risk for the component that decides evidence status.
+  - The conformance fixtures in `fixtures/conformance/` are the shared contract.
+- **Plan:**
+  - Write a single Rust core: sentence analysis, claim extraction, quote location and verification.
+  - Compile it to WASM for the web, and to native libraries for Android (JNI) and iOS (a static library through a C ABI).
+  - Run the same conformance fixtures against every build.
+- **Not in this release.**
