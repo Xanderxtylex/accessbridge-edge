@@ -1,0 +1,10 @@
+AccessBridge Edge
+Copyright 2026 Abdulkareem Abdulfatai Folarin
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles or uses third-party open-source software, each under its own licence, including:
+- Tesseract.js and tesseract.js-core (Apache-2.0), with English trained data from @tesseract.js-data/eng
+- pdf.js / pdfjs-dist (Apache-2.0)
+- Next.js (MIT), React (MIT), Zod (MIT), the Firebase JS SDK (Apache-2.0)
+- Atkinson Hyperlegible Next font (SIL Open Font License 1.1), served through next/font

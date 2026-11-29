@@ -71,3 +71,19 @@ Chunks are sentence-aligned, and each keeps its offset into the original notice.
 - **WhatsApp (planned, credentials-gated):** a server-side cloud channel. It is not on-device and is documented as such.
 - **Android (planned, device-gated):** Firebase AI Logic hybrid with the same conformance contract (`fixtures/conformance/`).
 - **iOS:** plan only (`docs/ios-plan.md`).
+
+## Update, 29 Nov 2026 (v1.0)
+- **Routes:**
+  - `/` is the landing page (server-rendered, minimal JS).
+  - `/app` is the workspace (`src/app/_components/Workspace.tsx`).
+  - `/how-we-check` is the help page.
+  - The PWA `start_url` and the share target point to `/app`. The service worker caches pages per path.
+- **On-device sentence mode is the default.**
+  - Code picks the candidate sentences; one prompt is sent per sentence.
+  - Steps are verified against the whole notice after every sentence and shown progressively.
+  - A 60 s watchdog resets the device session once; on a second stall it stops and offers the cloud (with consent) or Basic reading (`src/workflow/analyse.ts`).
+- **Design system:**
+  - `src/app/tokens.css` is the only home of literal colours and sizes.
+  - `src/app/copy.ts` holds every user-facing string.
+  - `src/app/_ui/ui.tsx` holds the base components.
+- **Voice:** read aloud (`ReaderBar`), and Ask about this notice (`src/core/ask.ts`, checked by code).
