@@ -39,7 +39,8 @@ The gate runs in this order:
   - shell 1,435 ms;
   - OCR 2,552 ms;
   - photo → facts **2,963 ms**;
-  - 0 cloud requests (`lowend-offline-basic.json`).
+  - 0 cloud requests (`lowend-offline-basic.json`, first recorded run, 28 Nov).
+  - **Correction, 29 Nov 23:55 WAT:** that file is rewritten by every gate run. Inside the parallel e2e gate, the same test took 4.4–10.1 s across 12 later runs (6.3 s in the release gate), because it shares the CPU. Three standalone runs (`--workers 1`, nothing else running) took **1,979, 1,904 and 1,916 ms** (`lowend-offline-basic-standalone-2026-11-29.json`).
 - **Offline reading download:** **8,241,862 bytes** (one OCR core + English data + worker + PDF worker), measured in the browser (`offline-reading-download.json`).
 - **Up-front JS, gzip:** `/` 184.9 KiB, `/app` 201.7 KiB (`js-budget.json`). Budgets: 190 and 210 KiB.
 - **Lighthouse mobile on the live alias** (simulated slow 4G, 4× CPU, single runs): see `lighthouse/`.

@@ -1,0 +1,36 @@
+{
+  "note": "Standalone re-runs of tests/e2e/offline.spec.ts \"low-end\" (desktop project, --workers 1, nothing else running) against the local production build of the release code (next start, port 3100). Same viewport and throttle as the gate run. Measured to check the Devpost \"about 3 seconds\" claim.",
+  "command": "npx playwright test tests/e2e/offline.spec.ts -g \"low-end\" --project desktop --workers 1",
+  "runs": [
+    {
+      "measuredAt": "2026-11-29T22:54:41.465Z",
+      "viewport": "360x640",
+      "cpuThrottle": "4x (CDP Emulation.setCPUThrottlingRate)",
+      "network": "offline",
+      "shellReloadMs": 438,
+      "ocrMs": 1773,
+      "imageToFactsMs": 1979,
+      "cloudRequests": 0
+    },
+    {
+      "measuredAt": "2026-11-29T22:54:55.038Z",
+      "viewport": "360x640",
+      "cpuThrottle": "4x (CDP Emulation.setCPUThrottlingRate)",
+      "network": "offline",
+      "shellReloadMs": 420,
+      "ocrMs": 1671,
+      "imageToFactsMs": 1904,
+      "cloudRequests": 0
+    },
+    {
+      "measuredAt": "2026-11-29T22:55:07.949Z",
+      "viewport": "360x640",
+      "cpuThrottle": "4x (CDP Emulation.setCPUThrottlingRate)",
+      "network": "offline",
+      "shellReloadMs": 545,
+      "ocrMs": 1682,
+      "imageToFactsMs": 1916,
+      "cloudRequests": 0
+    }
+  ]
+}
