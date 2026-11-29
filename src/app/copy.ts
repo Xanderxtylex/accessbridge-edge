@@ -22,6 +22,7 @@ export const C = {
     hide: "Hide",
     techDetails: "Technical details",
     more: "More",
+    menu: "Menu",
   },
 
   landing: {
@@ -45,7 +46,8 @@ export const C = {
     offline: "No connection? AccessBridge still reads your notice and finds every date, amount and deadline.",
     anywhereTitle: "Use it anywhere",
     available: "Available now",
-    inDevelopment: "In development",
+    testing: "Being tested on phones",
+    planned: "Planned",
     footer: "Built with Firebase AI Logic and Gemini. Open source under Apache-2.0.",
   },
 
@@ -64,7 +66,7 @@ export const C = {
 
   workspace: {
     title: "Your notice",
-    helper: "Paste text, add a photo or screenshot, or open a PDF.",
+    helper: "Paste text, add a photo or PDF, or record a voice note.",
     tabs: { text: "Text", image: "Photo", pdf: "PDF", voice: "Voice note" },
     noticeLabel: "Notice text",
     noticeHelp: "Don't include passwords or ID numbers.",
@@ -83,11 +85,19 @@ export const C = {
     runOn: "Run on",
     runOptions: { auto: "Automatic: this device first", device: "This device only", cloud: "Cloud" },
     runShort: { auto: "Automatic", device: "This device", cloud: "Cloud" },
-    privacy: {
-      auto: "Your notice stays on this device. If this device can't do it, we ask before using the cloud.",
-      autoConsented: "Your notice stays on this device. If this device can't do it, it goes to the cloud without asking again this session.",
-      device: "Your notice never leaves this device.",
-      cloud: "Your notice is sent to Google's cloud AI to make your checklist.",
+    /** One short status line under "Run on", per choice and device state. */
+    status: {
+      checking: "Checking this device…",
+      downloading: (pct: number | null) => (pct === null ? "Downloading to this device…" : `Downloading to this device (${pct}%)…`),
+      autoReady: "Ready on this device. We'll ask before using the cloud.",
+      autoReadyConsented: "Ready on this device. The cloud is used if needed, this session.",
+      autoDownloadable: "This device can download its AI. We'll ask before using the cloud.",
+      autoUnavailable: "Not available on this device. We'll ask before using the cloud.",
+      autoUnavailableConsented: "Not available on this device. The cloud is used this session.",
+      deviceReady: "Ready on this device. Your notice never leaves it.",
+      deviceDownloadable: "This device can download its AI. Your notice never leaves it.",
+      deviceUnavailable: "Not available on this device. Choose Automatic or Cloud.",
+      cloud: "Your notice is sent to Google's cloud AI.",
     },
     device: {
       checking: "Checking this device…",
@@ -113,6 +123,7 @@ export const C = {
       check: "Please read it through or listen to it before you continue.",
       none: "We couldn't find any text in it.",
     },
+    offlineReadingTitle: "Offline reading",
     offlineReading: (mb: string | null) => `Download offline reading${mb ? ` (${mb})` : ""}`,
     offlineReadingHelp: "Optional. Lets this device read photos and PDFs with no connection.",
     offlineReadingReady: "Offline reading is ready on this device.",
@@ -122,6 +133,8 @@ export const C = {
     remove: "Remove",
     pasteHint: "You can also paste a screenshot with Ctrl+V.",
     sourceRegion: "Where this text came from",
+    voiceNote: "Voice notes are turned into text in the cloud. We'll ask first.",
+    offlineHint: "To read photos and PDFs with no connection, turn on Offline reading in Display.",
   },
 
   dialogs: {
@@ -162,7 +175,8 @@ export const C = {
     mixed: (d: number, c: number) => `${d} made on this device, ${c} made in the cloud`,
     deadline: (d: string) => `Deadline ${d}`,
     fee: (a: string) => `Fee ${a}`,
-    appliesIf: (c: string) => `Only if: ${c}`,
+    // The condition is copied from the notice; avoid "Only if: Only if …" when it already says so.
+    appliesIf: (c: string) => (/^(only|if|unless|except)\b/i.test(c.trim()) ? c.trim()[0].toUpperCase() + c.trim().slice(1) : `Only if: ${c}`),
     showWhere: "Show where it says this",
     hideWhere: "Hide where it says this",
     done: "I've done this",

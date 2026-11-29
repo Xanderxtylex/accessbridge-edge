@@ -6,14 +6,15 @@ import { TopBar } from "./_components/TopBar";
  * Landing page: server-rendered, minimal client JS (only the top bar). Explains the product and sends people into /app.
  * "Use it anywhere": a status changes only when that platform is built and tested (docs/engineering/EVIDENCE_REGISTER.md).
  */
-type Status = "available" | "testing" | "development";
-const STATUS_TEXT: Record<Status, string> = { available: C.landing.available, testing: "Being tested on phones", development: C.landing.inDevelopment };
+type Status = "available" | "testing" | "planned";
+const STATUS_TEXT: Record<Status, string> = { available: C.landing.available, testing: C.landing.testing, planned: C.landing.planned };
 
 const PLATFORMS: { name: string; line: string; status: Status }[] = [
   { name: "Web", line: "Any modern browser. With Chrome's built-in AI, your notice stays on your computer.", status: "available" },
-  { name: "Android", line: "Install from Chrome's menu today. A native app is on the way.", status: "testing" },
-  { name: "iPhone", line: "Add to Home Screen from Safari. The cloud is used only if you agree.", status: "testing" },
-  { name: "WhatsApp", line: "Forward a notice and get your checklist back.", status: "development" },
+  { name: "Phones", line: "Install the web app from your browser's menu or Add to Home Screen.", status: "testing" },
+  { name: "Android app", line: "A native app using the phone's own AI where it has it.", status: "planned" },
+  { name: "iPhone app", line: "A native app for iPhone.", status: "planned" },
+  { name: "WhatsApp", line: "Forward a notice and get your checklist back.", status: "planned" },
 ];
 
 export default function Landing() {

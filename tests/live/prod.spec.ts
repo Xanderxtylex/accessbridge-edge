@@ -34,10 +34,11 @@ test.afterAll(() => {
 
 test("static: status codes, no source maps, one known public key, no debug token", async ({ request }) => {
   const st = async (p: string) => (await request.get(ALIAS + p, { maxRedirects: 0 })).status();
-  check("/ returns 200", (await st("/")) === 200, `${await st("/")}`);
+  for (const p of ["/", "/app", "/how-we-check"]) check(`${p} returns 200`, (await st(p)) === 200, `${await st(p)}`);
   for (const p of ["/dev/hybrid", "/dev/eval"]) check(`${p} returns 404`, (await st(p)) === 404, `${await st(p)}`);
 
-  const html = await (await request.get(ALIAS + "/")).text();
+  // Crawl every page's JS: the landing ships no Firebase code; the workspace (/app) carries the one public web key.
+  const html = (await Promise.all(["/", "/app", "/how-we-check"].map(async (p) => (await request.get(ALIAS + p)).text()))).join("\n");
   const seen = new Set<string>();
   const queue = [...html.matchAll(/\/_next\/static\/[^"'\s)]+?\.js/g)].map((m) => m[0]);
   let all = html;
@@ -77,9 +78,8 @@ test("DevTools issues on page load are recorded (CDP Audits)", async ({ page }) 
     issues.push({ code: e.issue.code, kind, ...keep, url: (detail as { request?: { url?: string } })?.request?.url?.replace(/\?.*$/, "") });
   });
   await cdp.send("Audits.enable");
-  await page.goto(ALIAS);
+  await page.goto(ALIAS + "/app");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("radio", { name: /^Live AI/ }).check();
   await page.waitForTimeout(3000);
   R.devtoolsIssues = issues;
   check("DevTools issues read", true, `${issues.length} issue(s): ${issues.map((i) => (i as { code: string }).code).join(", ") || "none"}`);

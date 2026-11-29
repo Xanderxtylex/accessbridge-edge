@@ -18,7 +18,7 @@ const strings: Record<string, string[]> = {};
 
 /** Selectors and steps that differ between the old UI ("/") and the new one ("/app"). */
 const UI =
-  PHASE === "after"
+  PHASE !== "before"
     ? {
         path: "/app",
         live: async () => {},
@@ -93,7 +93,7 @@ test("audit", async ({ page, context }) => {
     });
   };
 
-  if (PHASE === "after") {
+  if (PHASE !== "before") {
     await step("landing", async () => {
       await page.goto("/");
       await capture(page, "landing", "default");

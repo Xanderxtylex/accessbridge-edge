@@ -2,6 +2,20 @@
 
 Written Sat 28 Nov 2026, 14:07 WAT. A fresh session reads this first, then `CLAUDE.md`, `docs/engineering/IMPLEMENTATION_LEDGER.md` and `docs/engineering/EVIDENCE_REGISTER.md`.
 
+## Sun 29 Nov: UI overhaul and P0 reliability (brief "Premium, calm UI")
+- **Usage limits:** none hit since 04:15. The large gaps (04:15→11:23, 12:05→18:19) came from long stalled runs, possibly while the PC was asleep: Playwright timers overran by hours. Check `Get-Date` on resume.
+- **P0 (`ca43525`, `4b095ae`):** progressive sentence results; Cancel keeps finished steps; 60 s watchdog (reset the session once, then stop and offer cloud or basic reading); tighter candidate selection; batching method built but **not measured** (the eval runs failed or hung), so **not adopted**.
+- **UI (`117eca0` … `a3d63ca`):** `/` landing, `/app` workspace, `/how-we-check`, `src/app/tokens.css`, `src/app/copy.ts`, `src/app/_ui/ui.tsx`. The manifest `start_url` and the share target now point to `/app`. The service worker is v3 and caches per path.
+- **Guards:**
+  - `npm run ui:guards` (static, in the gate).
+  - `tests/e2e/guards.spec.ts` (browser; each guard proven by an injected violation).
+  - `UI_AUDIT=before|after` runs `tests/e2e/ui-audit.spec.ts`.
+  - `SCREENSHOTS=1` runs `tests/e2e/screenshots.spec.ts`. The gallery checklist is the labelled sample, never a test double.
+- **Evidence:** `artifacts/ui-audit/{before,after,compare}/`, `docs/ui-review.md`, register R22–R23.
+- **Deployed** `dpl_BjzcF9Eq97qFWsh9LMZpSpkwC7J3` (`a3d63ca`, 12:01). smoke:prod 4/4 PASS at 18:20. Rollback: `dpl_2HHiyAdKoPxoy975C9mnTKRB48Bn`.
+- **Uncommitted at 18:25:** a copy fix (no doubled "Only if" chip). It needs gate + deploy.
+- **Testing pitfall:** when a live suite dies, kill test-profile Chrome (command line contains `AccessBridgeTestProfile`) and delete the profile `lockfile` before re-running.
+
 ## Progress log (session from 14:09 WAT, brief "A–E")
 - **A. Sentence mode (code, unit-tested, NOT deployed):**
   - `src/core/sentences.ts` picks candidate sentences by code, builds the per-sentence prompt and schema `{isStep, action, condition}`, and builds each step (the quote is the sentence; values, kind and mandatory come from the sentence).
@@ -72,8 +86,9 @@ The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
 ## Deployments
 | Role | Deployment ID | Code | Notes |
 |---|---|---|---|
-| **Current production** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_2HHiyAdKoPxoy975C9mnTKRB48Bn` | `02544d3` | Phase 3 UI (hero, flyer action, platform cards) + a11y focus fix. Deployed Sun 03:40 WAT. Gate `verify-02544d3.txt` exit 0 (245 unit, 63 e2e). smoke:prod static PASS, cloud blocked in automation, offline Auto hostel timed out at 420 s (known latency issue). Lighthouse alias 80–85 |
-| **Rollback target** | `dpl_97nhwKtryBxd3qQgstuqWKhzCfiW` | `5150a6b` | A–E: sentence mode (default), multi-action, relative dates, Gemini fallback, 180 s device timeout, perf budget, lazy OCR/PDF, Phase 2 UI. Deployed 22:49 WAT. Gate `verify-d8f34f2.txt` exit 0. smoke:prod: static PASS; cloud **blocked in automation**; offline Auto on the real model PASS once (3.3 min), timed out once at sentence 9/13 (420 s) |
+| **Current production** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_BjzcF9Eq97qFWsh9LMZpSpkwC7J3` | `a3d63ca` | UI overhaul + P0 reliability. smoke:prod 4/4 PASS (29 Nov 18:20) |
+| **Rollback target** | `dpl_2HHiyAdKoPxoy975C9mnTKRB48Bn` | `02544d3` | Phase 3 UI (hero, flyer action, platform cards) + a11y focus fix. Deployed Sun 03:40 WAT. Gate `verify-02544d3.txt` exit 0 (245 unit, 63 e2e). smoke:prod static PASS, cloud blocked in automation, offline Auto hostel timed out at 420 s (known latency issue). Lighthouse alias 80–85 |
+| Older | `dpl_97nhwKtryBxd3qQgstuqWKhzCfiW` | `5150a6b` | A–E: sentence mode (default), multi-action, relative dates, Gemini fallback, 180 s device timeout, perf budget, lazy OCR/PDF, Phase 2 UI. Deployed 22:49 WAT. Gate `verify-d8f34f2.txt` exit 0. smoke:prod: static PASS; cloud **blocked in automation**; offline Auto on the real model PASS once (3.3 min), timed out once at sentence 9/13 (420 s) |
 | Older | `dpl_9ekJPgUmaMyFXcin8y99V82hpcp3` | `4f73106` | Phase 1 + negation + ambiguous dates. Owner human cloud check 14:31 WAT (R18) |
 | Older | `dpl_3RXsxZD5YLZZVAtsJRzmLWRRLbL9` | `b12d217` | Phase 1 |
 | Older | `dpl_59zWMHaEzF53XX9mEBU27BhFwxCL` | `de3c3d0` | Owner-verified by hand (R11) |

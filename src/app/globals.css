@@ -118,7 +118,7 @@ strong {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s-3);
+  gap: var(--s-2);
   min-height: var(--s-8);
 }
 .brand {
@@ -130,7 +130,7 @@ strong {
 }
 .topbar nav {
   display: flex;
-  gap: var(--s-1);
+  gap: 0;
   align-items: center;
 }
 
@@ -620,4 +620,27 @@ html[data-contrast="high"] mark {
   .dialog .row > .btn {
     flex: 1 1 100%;
   }
+}
+
+/* Top bar: quiet nav buttons without underline; Display has a chevron; app icon beside the wordmark. */
+.brand {
+  gap: var(--s-2);
+}
+.brand-icon {
+  width: var(--icon-brand);
+  height: var(--icon-brand);
+  border-radius: var(--s-2);
+}
+.nav-btn {
+  text-decoration: none;
+  padding: 0 var(--s-2);
+  justify-content: center;
+}
+.chevron {
+  display: inline-block;
+  transform: rotate(90deg);
+  transition: transform var(--t-disclosure) var(--ease);
+}
+.chevron[data-open="true"] {
+  transform: rotate(-90deg);
 }

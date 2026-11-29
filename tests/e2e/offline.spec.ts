@@ -44,10 +44,10 @@ function watchEngines(page: Page) {
   return seen;
 }
 
-/** Explicit "Download offline reading" on the Image tab; returns the engine bytes transferred. */
+/** Explicit "Download offline reading" in the Display menu; returns the engine bytes transferred. */
 async function downloadOfflineReading(page: Page) {
   const seen = watchEngines(page);
-  await page.getByRole("tab", { name: "Photo" }).click();
+  await page.getByRole("button", { name: "Display" }).click();
   const btn = page.getByRole("button", { name: /^Download offline reading \([\d.]+ MB\)$/ });
   await expect(btn).toBeVisible();
   const label = (await btn.textContent()) ?? "";

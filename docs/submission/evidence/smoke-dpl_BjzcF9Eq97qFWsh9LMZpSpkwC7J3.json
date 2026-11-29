@@ -1,0 +1,111 @@
+{
+  "deployment": "dpl_BjzcF9Eq97qFWsh9LMZpSpkwC7J3",
+  "alias": "https://accessbridge-ai-rho.vercel.app",
+  "at": "2026-11-29T17:20:38.712Z",
+  "checks": [
+    {
+      "name": "/ returns 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "/app returns 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "/how-we-check returns 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "/dev/hybrid returns 404",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "/dev/eval returns 404",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "no sourceMappingURL in served JS",
+      "pass": true,
+      "detail": "11 JS files"
+    },
+    {
+      "name": ".map requests blocked",
+      "pass": true,
+      "detail": "statuses 403"
+    },
+    {
+      "name": "exactly one AIza string, equal to NEXT_PUBLIC_FIREBASE_API_KEY",
+      "pass": true,
+      "detail": "distinct=1, matchesEnv=true"
+    },
+    {
+      "name": "no debug-token string",
+      "pass": true,
+      "detail": "searched all served JS + HTML"
+    },
+    {
+      "name": "DevTools issues read",
+      "pass": true,
+      "detail": "2 issue(s): PerformanceIssue, PerformanceIssue"
+    },
+    {
+      "name": "no debug-token console message",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "Cloud only: App Check refused the automated browser (403); app failed safely",
+      "pass": true,
+      "detail": "exchange 403; generateContent 401; banner: The AI service rejected this app's App Check token, so no analysis was produced.. Cloud path NOT verified by this run: needs a human (non-automated) browser."
+    },
+    {
+      "name": "offline Cloud offers 'Use this device instead?'",
+      "pass": true,
+      "detail": "device model ready"
+    },
+    {
+      "name": "offline Automatic makes steps on this device (F2), shown as they arrive",
+      "pass": true,
+      "detail": "On this device"
+    },
+    {
+      "name": "offline: zero successful generateContent",
+      "pass": true,
+      "detail": "statuses none"
+    }
+  ],
+  "devtoolsIssues": [
+    {
+      "code": "PerformanceIssue",
+      "kind": "performanceIssueDetails",
+      "performanceIssueType": "DocumentCookie"
+    },
+    {
+      "code": "PerformanceIssue",
+      "kind": "performanceIssueDetails",
+      "performanceIssueType": "DocumentCookie"
+    }
+  ],
+  "cloud": {
+    "ok": false,
+    "badge": "",
+    "errorText": "The AI service rejected this app's App Check token, so no analysis was produced.",
+    "generateContent": [
+      401
+    ],
+    "exchange": [
+      403
+    ],
+    "blockedByAppCheck": true
+  },
+  "cloudStatus": "BLOCKED_IN_AUTOMATION",
+  "offline": {
+    "deviceReady": true,
+    "generateContent": []
+  }
+}

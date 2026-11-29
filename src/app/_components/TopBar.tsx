@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { BRAND, C } from "../copy";
+import { OfflineReading } from "./OfflineReading";
 
 type Size = "normal" | "large" | "xlarge";
 const KEY = "accessbridge.display.v1"; // display preferences only; never notice content
@@ -42,13 +44,18 @@ export function TopBar({ home = "/" }: { home?: string }) {
     <header className="topbar">
       <div className="column topbar-inner" style={{ maxWidth: "var(--width-landing)" }}>
         <Link href={home} className="brand">
+          {/* Decorative: the wordmark beside it names the link. */}
+          <Image src="/icons/icon-192.png" alt="" width={28} height={28} className="brand-icon" />
           {BRAND}
         </Link>
-        <nav aria-label={C.common.display}>
-          <button type="button" className="btn btn-quiet" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)}>
+        <nav aria-label={C.common.menu}>
+          <button type="button" className="btn btn-quiet nav-btn" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)}>
             {C.common.display}
+            <span aria-hidden="true" className="chevron" data-open={open}>
+              ›
+            </span>
           </button>
-          <Link href="/how-we-check" className="btn btn-quiet">
+          <Link href="/how-we-check" className="btn btn-quiet nav-btn">
             {C.common.help}
           </Link>
         </nav>
@@ -74,6 +81,7 @@ export function TopBar({ home = "/" }: { home?: string }) {
               <input type="checkbox" checked={motion} onChange={(e) => setMotion(e.target.checked)} />
               {C.common.reducedMotion}
             </label>
+            <OfflineReading />
           </div>
         </div>
       )}

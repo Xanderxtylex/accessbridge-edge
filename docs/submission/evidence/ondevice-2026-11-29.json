@@ -1,0 +1,64 @@
+{
+  "deployment": "dpl_BjzcF9Eq97qFWsh9LMZpSpkwC7J3",
+  "alias": "https://accessbridge-ai-rho.vercel.app",
+  "deviceStatus": "Ready on this device.",
+  "runs": [
+    {
+      "caseId": "riverbend-registration",
+      "processing": "Auto: on this device first",
+      "ok": true,
+      "error": null,
+      "badge": "On this device",
+      "steps": 9,
+      "deviceLabels": 9,
+      "generateContent": 0,
+      "firstStepMs": 16460,
+      "durationMs": 145416,
+      "stalled": false,
+      "recheckOffered": false
+    },
+    {
+      "caseId": "riverbend-registration",
+      "processing": "On this device only",
+      "ok": true,
+      "error": null,
+      "badge": "On this device",
+      "steps": 9,
+      "deviceLabels": 9,
+      "generateContent": 0,
+      "firstStepMs": 16390,
+      "durationMs": 128057,
+      "stalled": false,
+      "recheckOffered": false
+    },
+    {
+      "caseId": "riverbend-hostel",
+      "processing": "Auto: on this device first",
+      "ok": true,
+      "error": null,
+      "badge": "On this device",
+      "steps": 6,
+      "deviceLabels": 6,
+      "generateContent": 0,
+      "firstStepMs": 14763,
+      "durationMs": 195781,
+      "stalled": true,
+      "recheckOffered": true
+    },
+    {
+      "caseId": "lost-wallet",
+      "processing": "Auto: on this device first",
+      "ok": true,
+      "error": null,
+      "badge": "",
+      "steps": 0,
+      "deviceLabels": 0,
+      "generateContent": 0,
+      "firstStepMs": null,
+      "durationMs": 300179,
+      "stalled": true,
+      "recheckOffered": false
+    }
+  ],
+  "recheck": null
+}

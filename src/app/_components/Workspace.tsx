@@ -21,7 +21,7 @@ import type { VerifiedTask } from "@/core/schema";
 import type { AnalysisOk, AnalysisResult } from "@/workflow/analyse";
 import { C } from "../copy";
 import { Button, Dialog, DropZone, Segmented, Tabs, Toast } from "../_ui/ui";
-import { OfflineReading } from "./OfflineReading";
+import { OfflineHint } from "./OfflineReading";
 import { speak, stopSpeaking } from "./speech";
 
 type Workflow = typeof import("@/workflow/analyse");
@@ -487,20 +487,32 @@ export function Workspace() {
 
   /* ---------------- status line under "Run on" ---------------- */
   const pct = progress === null ? null : Math.round(progress * 100);
-  const deviceLine =
-    phase === "preparing"
-      ? C.workspace.device.downloading(pct)
-      : !device
-        ? C.workspace.device.checking
-        : device.status === "available"
-          ? C.workspace.device.ready
-          : device.status === "downloading"
-            ? C.workspace.device.downloading(null)
-            : device.status === "downloadable"
-              ? C.workspace.device.downloadable
-              : C.workspace.device.unavailable;
-  const privacyLine =
-    processing === "cloud" ? C.workspace.privacy.cloud : processing === "device" ? C.workspace.privacy.device : sessionConsent ? C.workspace.privacy.autoConsented : C.workspace.privacy.auto;
+  // One short sentence per choice and device state (no repetition).
+  const S = C.workspace.status;
+  const ready = device?.status === "available";
+  const canDownload = device?.status === "downloadable" || device?.status === "downloading";
+  const statusLine =
+    processing === "cloud"
+      ? S.cloud
+      : phase === "preparing"
+        ? S.downloading(pct)
+        : !device
+          ? S.checking
+          : processing === "device"
+            ? ready
+              ? S.deviceReady
+              : canDownload
+                ? S.deviceDownloadable
+                : S.deviceUnavailable
+            : ready
+              ? sessionConsent
+                ? S.autoReadyConsented
+                : S.autoReady
+              : canDownload
+                ? S.autoDownloadable
+                : sessionConsent
+                  ? S.autoUnavailableConsented
+                  : S.autoUnavailable;
 
   const primaryLabel =
     phase === "analysing" && counter && counter.total > 1
@@ -538,7 +550,7 @@ export function Workspace() {
           </div>
         </div>
       )}
-      <label className="label" htmlFor="notice">
+      <label className="sr-only" htmlFor="notice">
         {C.workspace.noticeLabel}
       </label>
       <textarea
@@ -602,7 +614,7 @@ export function Workspace() {
                 }
               />
               <p className="muted small">{C.workspace.pasteHint}</p>
-              <OfflineReading />
+              <OfflineHint />
             </div>
           )}
           {tab === "pdf" && (
@@ -616,10 +628,12 @@ export function Workspace() {
                 onRemove={() => setFile(null)}
                 disabled={busy}
               />
-              <OfflineReading />
+              <OfflineHint />
             </div>
           )}
           {tab === "voice" && (
+            <div className="stack-sm">
+            <p className="muted small">{C.workspace.voiceNote}</p>
             <DropZone
               accept="audio/*"
               dropLabel={C.workspace.drop.voice}
@@ -634,6 +648,7 @@ export function Workspace() {
                 </Button>
               }
             />
+            </div>
           )}
         </Tabs>
 
@@ -644,7 +659,7 @@ export function Workspace() {
           </div>
         )}
 
-        <div className="row">
+        <div className="row" style={{ gap: "var(--s-4)" }}>
           <Button variant="quiet" onClick={tryFlyer} disabled={busy}>
             {C.workspace.tryFlyer}
           </Button>
@@ -664,7 +679,7 @@ export function Workspace() {
               describedBy="run-status"
             />
             <p id="run-status" className="muted small">
-              <span id="device-status">{deviceLine}.</span> {privacyLine}
+              <span id="device-status">{statusLine}</span>
             </p>
             {device && (device.status === "downloadable" || device.status === "downloading") && processing !== "cloud" && phase === "idle" && (
               <Button

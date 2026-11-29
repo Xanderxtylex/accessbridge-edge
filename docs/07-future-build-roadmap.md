@@ -55,3 +55,25 @@ Nothing in this file exists in the product. Each item gives its constraints so a
   - Compile it to WASM for the web, and to native libraries for Android (JNI) and iOS (a static library through a C ABI).
   - Run the same conformance fixtures against every build.
 - **Not in this release.**
+
+## 7. Cut from this release (29 Nov 2026): native Android, native iOS, WhatsApp
+- **Status:** these are marked **Planned** on the landing page ("Use it anywhere"). This release contains no code for them.
+- **Why they were cut:**
+  - The on-device web path needed reliability work first: progressive results, a watchdog, and stall recovery.
+  - The UI needed a full overhaul for blind and low-vision users.
+  - Native apps and a messaging channel each need their own build, device testing and store or Meta review. That cannot be done honestly before the deadline.
+- **What exists today on phones:** the installable web app. Install it from the browser menu or with Add to Home Screen. It offers:
+  - the cloud, with consent;
+  - offline Basic reading;
+  - local text recognition (OCR).
+
+  It has been tested in emulation (Pixel 7 viewport in Playwright), **not yet on a real phone**.
+- **Plans:**
+  - **Android app:** Firebase AI Logic hybrid inference with on-device Gemini Nano where the phone supports it. It would use the same verifier, through the single Rust core in section 6, and the conformance fixtures.
+  - **iPhone app:** a native app built on CI macOS runners. Inference in the cloud, with consent; offline Basic reading.
+  - **WhatsApp:** forward a notice and get the checked checklist back. Needs a verified business number, Meta app review, and a privacy review of message handling.
+
+## 8. Voice (later)
+- **Voice commands** (speech recognition) are not in this release. Before building them:
+  - probe `SpeechRecognition` on-device support (`processLocally`, `available()`), so no speech goes to a server without consent;
+  - check that commands don't clash with screen-reader browse modes.

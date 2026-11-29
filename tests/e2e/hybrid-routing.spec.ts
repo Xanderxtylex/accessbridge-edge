@@ -76,7 +76,7 @@ test("offline + Automatic + ready device: runs on this device automatically and 
   await page.waitForLoadState("networkidle"); // SDK code preloaded
   await expect(page.locator("html[data-analysis-cached='1']")).toBeAttached({ timeout: 15_000 }); // analysis code fetched for offline use
   await context.setOffline(true);
-  await expect(page.locator("#run-status")).toContainText("Your notice stays on this device.");
+  await expect(page.locator("#run-status")).toHaveText("Ready on this device. We'll ask before using the cloud.");
   await page.getByRole("button", { name: "Make my checklist" }).click();
   await expect(page.getByRole("heading", { name: "Your checklist" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Read all aloud" })).toBeVisible({ timeout: 20_000 });
@@ -134,7 +134,7 @@ test("Automatic without a device model asks before sending; 'Keep it on this dev
   const cloud = await countCloud(page);
   await page.goto("/app");
   test.skip(!(await page.getByRole("group", { name: "Run on" }).count()), "Live AI is not configured in this build");
-  await expect(page.locator("#run-status")).toContainText("we ask before using the cloud");
+  await expect(page.locator("#run-status")).toHaveText("Not available on this device. We'll ask before using the cloud.");
   await page.getByLabel("Notice text", { exact: true }).fill(NOTICE);
   await page.getByRole("button", { name: "Make my checklist" }).click();
   const ask = page.getByRole("dialog", { name: "Send to the cloud?" });
