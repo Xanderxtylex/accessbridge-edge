@@ -23,6 +23,7 @@ const CONFIGS: Config[] = [
   { id: "auto-single", label: "Auto, single-shot", mode: "prefer_on_device", method: "single" },
   { id: "auto-chunk600", label: "Auto, chunk mode, cap 600", mode: "prefer_on_device", method: "chunk", cap: 600 },
   { id: "auto-sentence", label: "Auto, sentence mode", mode: "prefer_on_device", method: "sentence" },
+  { id: "auto-batch3", label: "Auto, sentence mode, 3 sentences per prompt", mode: "prefer_on_device", method: "batch" },
   { id: "device-single", label: "On device only, single-shot", mode: "only_on_device", method: "single" },
   { id: "device-c300", label: "On device only, chunked, cap 300", mode: "only_on_device", method: "chunk", cap: 300 },
   { id: "device-c900", label: "On device only, chunked, cap 900", mode: "only_on_device", method: "chunk", cap: 900 },
@@ -110,6 +111,7 @@ export function EvalRunner() {
       for (const m of modes) {
         await prepareDeviceModel(() => {}, m, "plan");
         await prepareDeviceModel(() => {}, m, "sentence");
+        await prepareDeviceModel(() => {}, m, "batch");
       }
     } catch {
       /* rows will show the failure */

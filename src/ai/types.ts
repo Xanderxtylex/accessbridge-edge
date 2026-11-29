@@ -24,6 +24,8 @@ export interface AnalyseOptions {
   onPartial?: (partial: import("@/workflow/analyse").AnalysisOk) => void;
   /** Sentence mode watchdog override (tests). */
   sentenceTimeoutMs?: number;
+  /** Sentences per prompt in sentence mode (1 = one sentence per prompt). */
+  batchSize?: number;
 }
 
 export interface InferenceProvider {
@@ -31,6 +33,8 @@ export interface InferenceProvider {
   analyse(notice: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
   /** Sentence mode: one candidate sentence per single-turn prompt; rawText is a small JSON answer. */
   analyseSentence?(sentence: string, title: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
+  /** Batching experiment: several numbered sentences in one prompt; rawText is {results:[...]}. */
+  analyseBatch?(sentences: string[], title: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
   /** Drop the on-device session so the next prompt starts a fresh one (watchdog). */
   reset?(): void;
 }

@@ -12,7 +12,8 @@ import {
   overallOrigin,
 } from "@/core/chunk";
 import { validateNotice } from "@/core/notice";
-import { type Candidate, candidateSentences, type DeviceMethod, noticeTitle, parseSentenceAnswer, tasksFromSentence } from "@/core/sentences";
+import { BATCH_SIZE } from "@/core/sentence-prompt";
+import { type Candidate, candidateSentences, type DeviceMethod, noticeTitle, parseBatchAnswer, parseSentenceAnswer, tasksFromSentence } from "@/core/sentences";
 import type { Origin } from "@/core/origin";
 import type { VerifiedPlan } from "@/core/schema";
 import { verifyProposal } from "@/core/verify";
@@ -153,6 +154,48 @@ async function runSentenceWatched(
   }
 }
 
+/** Batching experiment: several sentences in one prompt, with the watchdog scaled by the batch size. */
+async function runGroupWatched(
+  group: Candidate[],
+  title: string,
+  provider: InferenceProvider,
+  options: AnalyseOptions,
+): Promise<{ runs: ChunkRun[]; stalled: boolean }> {
+  if ((group.length === 1 && provider.analyseSentence) || !provider.analyseBatch) {
+    const { run, stalled } = await runSentenceWatched(group[0], title, provider, options);
+    return { runs: [run], stalled };
+  }
+  const watch = new AbortController();
+  const timer = setTimeout(() => watch.abort(), (options.sentenceTimeoutMs ?? SENTENCE_WATCHDOG_MS) * group.length);
+  const fail = (code: string, message: string, origin: ChunkRun["origin"] = null) =>
+    group.map((c) => ({ chunk: c, origin, latencyMs: 0, proposal: null, error: { code, message } }) as ChunkRun);
+  try {
+    const outcome = await provider.analyseBatch(
+      group.map((c) => c.text),
+      title,
+      { ...options, signal: AbortSignal.any([options.signal, watch.signal]) },
+    );
+    const parsed = parseBatchAnswer(outcome.rawText, group.length);
+    if (!parsed.ok) return { runs: fail("SCHEMA_MISMATCH", parsed.message, outcome.origin), stalled: false };
+    const share = Math.round(outcome.latencyMs / group.length);
+    return {
+      runs: group.map((c, i) => {
+        const a = parsed.answers[i];
+        if (!a) return { chunk: c, origin: outcome.origin, latencyMs: share, proposal: null, error: { code: "NO_ANSWER", message: "The AI gave no answer for this sentence." } };
+        return { chunk: c, origin: outcome.origin, model: outcome.detail, latencyMs: share, proposal: { tasks: tasksFromSentence(c, a), unknowns: [] } };
+      }),
+      stalled: false,
+    };
+  } catch (e) {
+    const stalled = watch.signal.aborted && !options.signal.aborted;
+    if (stalled) return { runs: fail("STALLED", "The model on this device stopped answering."), stalled };
+    const err = e instanceof InferenceError ? { code: e.code, message: e.userMessage } : { code: "PROVIDER_ERROR", message: "The analysis could not be completed." };
+    return { runs: fail(err.code, err.message), stalled: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * The sentence loop behind sentence mode. Code picked the candidates; the model judges each one on its own; after
  * each sentence the steps so far are verified against the WHOLE notice and reported (progressive results).
@@ -172,36 +215,41 @@ async function sentenceLoop(
   const runs: ChunkRun[] = [...prior];
   const processed = () => all.filter((c) => runs.some((r) => r.chunk.index === c.index));
   let stalls = 0;
-  for (let i = 0; i < todo.length; i++) {
+  const size = Math.max(1, options.batchSize ?? 1);
+  const groups: Candidate[][] = [];
+  for (let i = 0; i < todo.length; i += size) groups.push(todo.slice(i, i + size));
+  let done = 0;
+  for (let g = 0; g < groups.length; g++) {
     if (options.signal.aborted) break;
-    const c = todo[i];
-    let { run, stalled } = await runSentenceWatched(c, title, provider, options);
+    const group = groups[g];
+    let { runs: got, stalled } = await runGroupWatched(group, title, provider, options);
     if (stalled) {
       stalls++;
       if (stalls === 1) {
         provider.reset?.();
-        ({ run, stalled } = await runSentenceWatched(c, title, provider, options));
+        ({ runs: got, stalled } = await runGroupWatched(group, title, provider, options));
         if (stalled) stalls++;
       }
       if (stalled) {
-        runs.push(run);
-        const done = processed();
-        const base = finalize(notice, done.length ? done : [c], runs, "sentence");
+        runs.push(...got);
+        const finished = processed();
         return {
-          ...base,
+          ...finalize(notice, finished.length ? finished : group, runs, "sentence"),
           stalled: {
-            remaining: todo.slice(i + 1),
+            // The stalled sentences are included: basic reading or the cloud can still cover them.
+            remaining: todo.slice(done),
             message: "The model on this device stopped answering, so the rest of your notice was not checked.",
           },
         };
       }
     }
-    runs.push(run);
-    options.onChunk?.(runs.length - prior.length, todo.length);
-    if (run.error && STOP_CODES.includes(run.error.code) && run.error.code !== "CANCELLED")
-      return { ok: false, stage: "inference", code: run.error.code, message: run.error.message, diagnostic: run.error.diagnostic };
-    if (options.onPartial && i < todo.length - 1)
-      options.onPartial({ ...finalize(notice, processed(), runs, "sentence"), partial: { done: i + 1, total: todo.length } });
+    runs.push(...got);
+    done += group.length;
+    options.onChunk?.(done, todo.length);
+    const stop = got.find((r) => r.error && STOP_CODES.includes(r.error.code) && r.error.code !== "CANCELLED");
+    if (stop) return { ok: false, stage: "inference", code: stop.error!.code, message: stop.error!.message, diagnostic: stop.error!.diagnostic };
+    if (options.onPartial && g < groups.length - 1)
+      options.onPartial({ ...finalize(notice, processed(), runs, "sentence"), partial: { done, total: todo.length } });
   }
   const anyStep = runs.some((r) => r.proposal && r.proposal.tasks.length > 0);
   if (options.signal.aborted) {
@@ -219,7 +267,7 @@ async function sentenceLoop(
 export async function analyseBySentence(rawNotice: string, provider: InferenceProvider, options: AnalyseOptions): Promise<AnalysisResult> {
   const v = validateNotice(rawNotice);
   if (!v.ok) return { ok: false, stage: "input", code: v.code, message: v.message };
-  if (!provider.analyseSentence) return analyseNotice(rawNotice, provider, options, DEFAULT_CHUNK_CAP);
+  if (!provider.analyseSentence && !provider.analyseBatch) return analyseNotice(rawNotice, provider, options, DEFAULT_CHUNK_CAP);
   const candidates = candidateSentences(v.text);
   return sentenceLoop(v.text, candidates, candidates, [], provider, options);
 }
@@ -241,6 +289,7 @@ export function remainingText(prev: AnalysisOk): string {
 /** Dispatch on the on-device extraction method. */
 export function analyseWithMethod(rawNotice: string, provider: InferenceProvider, options: AnalyseOptions, method: DeviceMethod, chunkCap = DEFAULT_CHUNK_CAP) {
   if (method === "sentence") return analyseBySentence(rawNotice, provider, options);
+  if (method === "batch") return analyseBySentence(rawNotice, provider, { ...options, batchSize: BATCH_SIZE });
   return analyseNotice(rawNotice, provider, options, method === "chunk" ? chunkCap : undefined);
 }
 

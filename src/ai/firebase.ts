@@ -8,7 +8,7 @@ import {
   type InferenceProvider,
 } from "./types";
 import { PROPOSAL_JSON_SCHEMA } from "@/core/json-schema";
-import { buildSentencePrompt, SENTENCE_JSON_SCHEMA } from "@/core/sentence-prompt";
+import { BATCH_JSON_SCHEMA, buildBatchPrompt, buildSentencePrompt, SENTENCE_JSON_SCHEMA } from "@/core/sentence-prompt";
 
 const REQUEST_TIMEOUT_MS = 60_000;
 /** On-device inference is slower (measured 2026-11-28: one 2-part notice took > 60 s per part); allow more time. */
@@ -55,7 +55,7 @@ export function diagnose(e: unknown): string {
 }
 
 /** Initialise Firebase, App Check and the hybrid model lazily, in the browser only. */
-export type ModelKind = "plan" | "sentence" | "transcribe";
+export type ModelKind = "plan" | "sentence" | "batch" | "transcribe";
 
 const TRANSCRIBE_INSTRUCTION =
   "Transcribe ALL text in the attached image or audio exactly as written or spoken, in reading order. Keep dates, amounts, " +
@@ -120,7 +120,7 @@ async function getModel(mode: SdkMode, kind: ModelKind = "plan", modelName?: str
         },
         inCloudParams: { model: cloudModel, systemInstruction: TRANSCRIBE_INSTRUCTION, generationConfig: { temperature: 0 } },
       });
-    const schema = kind === "sentence" ? SENTENCE_JSON_SCHEMA : PROPOSAL_JSON_SCHEMA;
+    const schema = kind === "sentence" ? SENTENCE_JSON_SCHEMA : kind === "batch" ? BATCH_JSON_SCHEMA : PROPOSAL_JSON_SCHEMA;
     return ai.getGenerativeModel(aiInstance, {
       mode: ai.InferenceMode[MODE_KEY[mode]],
       onDeviceParams: {
@@ -313,6 +313,9 @@ export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
     analyseSentence(sentence, title, { signal, preference }) {
       // One prepared model instance (cached per kind and mode); each prompt is a fresh single-turn session.
       return runPrompt(fixedMode ?? modeFromPreference(preference), "sentence", buildSentencePrompt(sentence, title), signal);
+    },
+    analyseBatch(sentences, title, { signal, preference }) {
+      return runPrompt(fixedMode ?? modeFromPreference(preference), "batch", buildBatchPrompt(sentences, title), signal);
     },
     reset() {
       resetDeviceSessions();

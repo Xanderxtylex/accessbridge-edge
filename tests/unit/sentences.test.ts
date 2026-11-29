@@ -216,7 +216,7 @@ describe("progressive results, cancel and watchdog", () => {
     expect(resets.n).toBe(1);
     expect(r.stalled).toBeDefined();
     expect(r.plan.tasks.length).toBe(2);
-    expect(r.stalled!.remaining.length).toBe(candidateSentences(notice).length - 3);
+    expect(r.stalled!.remaining.length).toBe(candidateSentences(notice).length - 2); // includes the stalled sentence
   });
 
   it("continue after a stall: the remaining sentences go to the given provider and merge", async () => {
@@ -257,5 +257,32 @@ describe("tighter candidate selection", () => {
       "PAY ₦5,000 BEFORE FRIDAY",
       "Deadline: 5 December",
     ]);
+  });
+});
+
+describe("batching experiment (3 sentences per prompt)", () => {
+  it("maps numbered answers back to their sentences; a missing answer is a failed sentence, never a silent drop", async () => {
+    const notice = EVAL_CASES[0].notice;
+    const prompts: number[] = [];
+    const provider: InferenceProvider = {
+      id: "firebase-hybrid",
+      analyse: async () => ({ rawText: "{}", origin: "on_device", latencyMs: 0 }),
+      analyseBatch: async (sentences) => {
+        prompts.push(sentences.length);
+        // Answers every sentence except n=2 of the first batch.
+        const results = sentences
+          .map((s, i) => ({ n: i + 1, isStep: true, actions: [{ action: `Do this: ${s.slice(0, 40)}`, condition: "" }] }))
+          .filter((r) => !(prompts.length === 1 && r.n === 2));
+        return { rawText: JSON.stringify({ results }), origin: "on_device", latencyMs: 30 };
+      },
+    };
+    const total = candidateSentences(notice).length;
+    const r = await analyseBySentence(notice, provider, { ...opts(), batchSize: 3 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(prompts.reduce((a, b) => a + b, 0)).toBe(total);
+    expect(prompts.length).toBe(Math.ceil(total / 3));
+    expect(r.plan.tasks.length).toBe(total - 1);
+    expect(r.unturned!.filter((u) => u.reason === "failed")).toHaveLength(1);
   });
 });

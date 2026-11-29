@@ -104,6 +104,26 @@ export type SentenceAnswer = z.infer<typeof SentenceAnswerSchema>;
 
 
 
+const BatchAnswerSchema = z.object({ results: z.array(SentenceAnswerSchema.extend({ n: z.number().int() })).max(20) });
+
+/** Parse a batch answer into one answer per sentence (by n). Missing entries become null (sentence failed). */
+export function parseBatchAnswer(raw: string, count: number): { ok: true; answers: (SentenceAnswer | null)[] } | { ok: false; message: string } {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end < start) return { ok: false, message: "The AI answer for these sentences had no structured data." };
+  let value: unknown;
+  try {
+    value = JSON.parse(raw.slice(start, end + 1));
+  } catch {
+    return { ok: false, message: "The AI answer for these sentences was not valid structured data." };
+  }
+  const parsed = BatchAnswerSchema.safeParse(value);
+  if (!parsed.success) return { ok: false, message: "The AI answer for these sentences did not match the required format." };
+  const answers: (SentenceAnswer | null)[] = Array.from({ length: count }, () => null);
+  for (const r of parsed.data.results) if (r.n >= 1 && r.n <= count && !answers[r.n - 1]) answers[r.n - 1] = { isStep: r.isStep, actions: r.actions };
+  return { ok: true, answers };
+}
+
 export type SentenceParse = { ok: true; answer: SentenceAnswer } | { ok: false; code: "NO_JSON" | "INVALID_JSON" | "SCHEMA_MISMATCH"; message: string };
 
 export function parseSentenceAnswer(raw: string): SentenceParse {
