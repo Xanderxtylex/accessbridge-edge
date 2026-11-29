@@ -1,0 +1,154 @@
+npm notice run accessbridge-ai@0.1.0 verify
+npm notice run npm run typecheck && npm run lint && npm test && npm run build && npm run scan:secrets:selftest && npm run scan:secrets && npm run test:e2e && npm run audit:prod
+npm notice run accessbridge-ai@0.1.0 typecheck
+npm notice run tsc --noEmit
+npm notice run accessbridge-ai@0.1.0 lint
+npm notice run eslint
+npm notice run accessbridge-ai@0.1.0 test
+npm notice run vitest run
+
+ RUN  v5.1.2 C:/Users/Xerxes/Projects/Nexa-Digitals-Gig/AccessBridge-AI
+
+
+ Test Files  14 passed (14)
+      Tests  245 passed (245)
+   Start at  03:37:56
+   Duration  2.30s (import 62%, tests 26%, transform 9%, worker 3%)
+
+npm notice run accessbridge-ai@0.1.0 prebuild
+npm notice run node scripts/copy-assets.mjs
+copied offline OCR and PDF assets into public/ocr and public/pdfjs
+npm notice run accessbridge-ai@0.1.0 build
+npm notice run next build
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 111ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.6s
+  Running TypeScript ...
+  Finished TypeScript in 9.7s ...
+  Collecting page data using 6 workers ...
+  Generating static pages using 6 workers (0/5) ...
+  Generating static pages using 6 workers (1/5) 
+  Generating static pages using 6 workers (2/5) 
+  Generating static pages using 6 workers (3/5) 
+✓ Generating static pages using 6 workers (5/5) in 3.5s
+Turbopack build encountered 1 warning:
+./
+Warning: Failed to find font override values for font `Atkinson Hyperlegible Next`
+Skipping generating a fallback font.
+
+
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /manifest.webmanifest
+
+
+○  (Static)  prerendered as static content
+
+npm notice run accessbridge-ai@0.1.0 postbuild
+npm notice run node scripts/js-budget.mjs
+js-budget ok   /                  189.4 KiB gzip / 210 KiB budget (8 scripts, 615.8 KiB raw)
+js-budget ok   /_global-error       170 KiB gzip / 190 KiB budget (6 scripts, 556.3 KiB raw)
+js-budget ok   /_not-found        170.1 KiB gzip / 190 KiB budget (6 scripts, 556.5 KiB raw)
+npm notice run accessbridge-ai@0.1.0 scan:secrets:selftest
+npm notice run node scripts/scan-secrets.mjs selftest
+ok   google-api-key-shaped (AIza...)
+ok   app-check-debug-token VALUE
+ok   debug mode enabled in production build
+ok   NEXT_PUBLIC debug flag value inlined in build
+ok   debug token printed with its value
+ok   dev probe present in production build
+ok   gemini/google server api key env name
+ok   private key block
+ok   service-account json
+npm notice run accessbridge-ai@0.1.0 scan:secrets
+npm notice run node scripts/scan-secrets.mjs
+secret scan (all): 219 build files, 49 commits scanned; public web key known (allowed in client bundle only)
+no findings
+npm notice run accessbridge-ai@0.1.0 test:e2e
+npm notice run playwright test
+[WebServer] npm notice run accessbridge-ai@0.1.0 npx
+[WebServer] npm notice run ^"next^" start -p 3100
+
+Running 68 tests using 8 workers
+
+  ✓   6 [desktop] › tests\e2e\hybrid-routing.spec.ts:155:1 › On this device only, on a browser without the built-in model, is honestly blocked (3.2s)
+  ✓   3 [desktop] › tests\e2e\hybrid-routing.spec.ts:169:1 › a device failure is labelled as a device failure (not cloud quota) and offers the cloud only with consent (3.3s)
+  ✓   8 [desktop] › tests\e2e\inputs.spec.ts:61:1 › PDF with a text layer is read on this device (5.3s)
+  ✓   1 [desktop] › tests\e2e\hybrid-routing.spec.ts:135:1 › Auto without a device model asks before sending, and Cancel sends nothing (6.9s)
+  ✓   2 [desktop] › tests\e2e\hybrid-routing.spec.ts:72:1 › offline + Auto + ready device: runs on this device automatically and says so (F2) (8.5s)
+  ✓  11 [desktop] › tests\e2e\journey.spec.ts:12:3 › notice → evidence-checked checklist (sample mode, production build) › golden path with keyboard and screen-reader semantics (2.9s)
+  ✓   9 [desktop] › tests\e2e\inputs.spec.ts:87:1 › voice note: asks before sending to the cloud; Cancel sends nothing (5.2s)
+  ✓  12 [desktop] › tests\e2e\journey.spec.ts:49:3 › notice → evidence-checked checklist (sample mode, production build) › walkthrough: current step, previous/next, evidence fragment, keyboard only (2.6s)
+  ✓  13 [desktop] › tests\e2e\journey.spec.ts:81:3 › notice → evidence-checked checklist (sample mode, production build) › invalid input shows a recoverable error and moves focus to it (1.8s)
+  ✓  15 [desktop] › tests\e2e\journey.spec.ts:91:3 › notice → evidence-checked checklist (sample mode, production build) › display settings change text size and contrast (1.5s)
+  ✓  14 [desktop] › tests\e2e\journey.spec.ts:70:3 › notice → evidence-checked checklist (sample mode, production build) › flawed checklist is flagged, not accepted (fail-closed negative demo) (2.1s)
+  ✓  16 [desktop] › tests\e2e\journey.spec.ts:99:3 › notice → evidence-checked checklist (sample mode, production build) › skip link is the first tab stop and works (1.2s)
+  ✓  17 [desktop] › tests\e2e\journey.spec.ts:107:3 › notice → evidence-checked checklist (sample mode, production build) › no horizontal scrolling at the viewport width (2.2s)
+  ✓   7 [desktop] › tests\e2e\inputs.spec.ts:77:1 › scanned PDF pages go through local OCR (12.6s)
+  ✓   5 [desktop] › tests\e2e\hybrid-routing.spec.ts:89:1 › offline + Cloud only + ready device: offers 'Run on this device?' instead of a dead end (F2), keyboard only (13.3s)
+  ✓  22 [desktop] › tests\e2e\journey.spec.ts:166:3 › trust tiers and wording (rendered page) › a step with no dates or amounts says there was nothing to check, not 'consistent' (2.0s)
+  ✓  20 [desktop] › tests\e2e\journey.spec.ts:130:3 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › initial page has no axe violations (4.1s)
+  ✓  21 [desktop] › tests\e2e\journey.spec.ts:150:3 › trust tiers and wording (rendered page) › each step shows three separate tiers; 'source located' never claims correctness (2.6s)
+  ✓  10 [desktop] › tests\e2e\inputs.spec.ts:103:1 › judge story: 'Try a sample WhatsApp flyer' (keyboard) -> flyer read on this device -> facts; platform matrix is honest; axe clean (12.3s)
+  ✓   4 [desktop] › tests\e2e\inputs.spec.ts:44:1 › image: keyboard -> local OCR on this device -> text with its origin; axe clean (15.9s)
+  ✓  23 [desktop] › tests\e2e\journey.spec.ts:175:5 › trust tiers and wording (rendered page) › no forbidden wording anywhere in the rendered results (sample 1) incl. aria-labels (2.8s)
+  ✓  25 [desktop] › tests\e2e\journey.spec.ts:186:3 › trust tiers and wording (rendered page) › no forbidden wording on the start page or the error state (2.0s)
+  ✓  24 [desktop] › tests\e2e\journey.spec.ts:175:5 › trust tiers and wording (rendered page) › no forbidden wording anywhere in the rendered results (sample 2) incl. aria-labels (2.7s)
+  ✓  18 [desktop] › tests\e2e\journey.spec.ts:119:5 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › results page has no axe violations (normal contrast) (7.4s)
+  ✓  26 [desktop] › tests\e2e\journey.spec.ts:197:3 › sample mode makes no AI-service network calls › sample mode never contacts Google or Firebase, whatever the build configuration (2.7s)
+  -  33 [desktop] › tests\e2e\screenshots.spec.ts:15:3 › screenshots at 1440px
+  -  34 [desktop] › tests\e2e\screenshots.spec.ts:15:3 › screenshots at 390px
+  ✓  19 [desktop] › tests\e2e\journey.spec.ts:119:5 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › results page has no axe violations (high contrast) (7.9s)
+  ✓  27 [desktop] › tests\e2e\journey.spec.ts:210:1 › sample 3: a step drawn from text aimed at the AI is refused and the warning is shown (2.4s)
+  ✓  29 [desktop] › tests\e2e\offline.spec.ts:75:1 › the app opens with no connection after the first visit (3.6s)
+  ✓  31 [desktop] › tests\e2e\offline.spec.ts:107:1 › offline voice note is saved locally and only sent after asking again (3.5s)
+  ✓  28 [desktop] › tests\e2e\offline.spec.ts:60:1 › OCR and PDF engines are not fetched until the user asks (6.6s)
+  ✓  38 [mobile] › tests\e2e\hybrid-routing.spec.ts:155:1 › On this device only, on a browser without the built-in model, is honestly blocked (2.0s)
+  ✓  37 [mobile] › tests\e2e\hybrid-routing.spec.ts:135:1 › Auto without a device model asks before sending, and Cancel sends nothing (6.0s)
+  ✓  40 [mobile] › tests\e2e\hybrid-routing.spec.ts:169:1 › a device failure is labelled as a device failure (not cloud quota) and offers the cloud only with consent (2.3s)
+  ✓  36 [mobile] › tests\e2e\hybrid-routing.spec.ts:89:1 › offline + Cloud only + ready device: offers 'Run on this device?' instead of a dead end (F2), keyboard only (7.7s)
+  ✓  39 [mobile] › tests\e2e\inputs.spec.ts:61:1 › PDF with a text layer is read on this device (3.4s)
+  ✓  35 [mobile] › tests\e2e\hybrid-routing.spec.ts:72:1 › offline + Auto + ready device: runs on this device automatically and says so (F2) (8.3s)
+  ✓  30 [desktop] › tests\e2e\offline.spec.ts:83:1 › offline basic mode on an image: local OCR -> key facts by code -> read aloud, nothing sent (13.5s)
+  ✓  46 [mobile] › tests\e2e\journey.spec.ts:49:3 › notice → evidence-checked checklist (sample mode, production build) › walkthrough: current step, previous/next, evidence fragment, keyboard only (2.5s)
+  ✓  45 [mobile] › tests\e2e\journey.spec.ts:12:3 › notice → evidence-checked checklist (sample mode, production build) › golden path with keyboard and screen-reader semantics (3.2s)
+  ✓  47 [mobile] › tests\e2e\journey.spec.ts:81:3 › notice → evidence-checked checklist (sample mode, production build) › invalid input shows a recoverable error and moves focus to it (1.9s)
+  ✓  48 [mobile] › tests\e2e\journey.spec.ts:91:3 › notice → evidence-checked checklist (sample mode, production build) › display settings change text size and contrast (1.5s)
+  ✓  43 [mobile] › tests\e2e\inputs.spec.ts:87:1 › voice note: asks before sending to the cloud; Cancel sends nothing (5.8s)
+  ✓  49 [mobile] › tests\e2e\journey.spec.ts:99:3 › notice → evidence-checked checklist (sample mode, production build) › skip link is the first tab stop and works (1.4s)
+  ✓  50 [mobile] › tests\e2e\journey.spec.ts:107:3 › notice → evidence-checked checklist (sample mode, production build) › no horizontal scrolling at the viewport width (2.4s)
+  ✓  32 [desktop] › tests\e2e\offline.spec.ts:130:1 › low-end mobile (360x640, 4x CPU throttle): offline basic mode on an image works; time recorded (19.5s)
+  ✓  51 [mobile] › tests\e2e\journey.spec.ts:70:3 › notice → evidence-checked checklist (sample mode, production build) › flawed checklist is flagged, not accepted (fail-closed negative demo) (2.4s)
+  ✓  42 [mobile] › tests\e2e\inputs.spec.ts:77:1 › scanned PDF pages go through local OCR (11.4s)
+  ✓  55 [mobile] › tests\e2e\journey.spec.ts:166:3 › trust tiers and wording (rendered page) › a step with no dates or amounts says there was nothing to check, not 'consistent' (1.8s)
+  ✓  44 [mobile] › tests\e2e\inputs.spec.ts:103:1 › judge story: 'Try a sample WhatsApp flyer' (keyboard) -> flyer read on this device -> facts; platform matrix is honest; axe clean (11.1s)
+  ✓  54 [mobile] › tests\e2e\journey.spec.ts:130:3 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › initial page has no axe violations (4.0s)
+  ✓  41 [mobile] › tests\e2e\inputs.spec.ts:44:1 › image: keyboard -> local OCR on this device -> text with its origin; axe clean (14.4s)
+  ✓  56 [mobile] › tests\e2e\journey.spec.ts:175:5 › trust tiers and wording (rendered page) › no forbidden wording anywhere in the rendered results (sample 1) incl. aria-labels (2.8s)
+  ✓  52 [mobile] › tests\e2e\journey.spec.ts:119:5 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › results page has no axe violations (normal contrast) (7.3s)
+  ✓  57 [mobile] › tests\e2e\journey.spec.ts:175:5 › trust tiers and wording (rendered page) › no forbidden wording anywhere in the rendered results (sample 2) incl. aria-labels (3.0s)
+  ✓  53 [mobile] › tests\e2e\journey.spec.ts:119:5 › automated accessibility checks (axe) — supplement, not proof of WCAG conformance › results page has no axe violations (high contrast) (7.1s)
+  ✓  59 [mobile] › tests\e2e\journey.spec.ts:186:3 › trust tiers and wording (rendered page) › no forbidden wording on the start page or the error state (2.4s)
+  -  66 [mobile] › tests\e2e\offline.spec.ts:130:1 › low-end mobile (360x640, 4x CPU throttle): offline basic mode on an image works; time recorded
+  -  67 [mobile] › tests\e2e\screenshots.spec.ts:15:3 › screenshots at 1440px
+  -  68 [mobile] › tests\e2e\screenshots.spec.ts:15:3 › screenshots at 390px
+  ✓  60 [mobile] › tests\e2e\journey.spec.ts:197:3 › sample mode makes no AI-service network calls › sample mode never contacts Google or Firebase, whatever the build configuration (2.9s)
+  ✓  61 [mobile] › tests\e2e\journey.spec.ts:210:1 › sample 3: a step drawn from text aimed at the AI is refused and the warning is shown (2.7s)
+  ✓  58 [mobile] › tests\e2e\journey.spec.ts:150:3 › trust tiers and wording (rendered page) › each step shows three separate tiers; 'source located' never claims correctness (3.4s)
+  ✓  63 [mobile] › tests\e2e\offline.spec.ts:75:1 › the app opens with no connection after the first visit (3.4s)
+  ✓  65 [mobile] › tests\e2e\offline.spec.ts:107:1 › offline voice note is saved locally and only sent after asking again (3.5s)
+  ✓  62 [mobile] › tests\e2e\offline.spec.ts:60:1 › OCR and PDF engines are not fetched until the user asks (5.7s)
+  ✓  64 [mobile] › tests\e2e\offline.spec.ts:83:1 › offline basic mode on an image: local OCR -> key facts by code -> read aloud, nothing sent (9.2s)
+
+  5 skipped
+  63 passed (1.0m)
+npm notice run accessbridge-ai@0.1.0 audit:prod
+npm notice run npm audit --omit=dev
+found 0 vulnerabilities
+exit=0
