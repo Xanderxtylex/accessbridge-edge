@@ -24,6 +24,13 @@ type Workflow = typeof import("@/workflow/analyse");
 let workflowP: Promise<Workflow> | null = null;
 let workflow: Workflow | null = null;
 const loadWorkflow = () => (workflowP ??= import("@/workflow/analyse").then((m) => (workflow = m)));
+/** Move focus to an element that may still be loading (lazy views): retry each frame for up to 5 s. */
+function focusWhenReady(ref: { current: HTMLElement | null }, deadline = Date.now() + 5000) {
+  setTimeout(function tryFocus() {
+    if (ref.current) ref.current.focus();
+    else if (Date.now() < deadline) requestAnimationFrame(tryFocus);
+  }, 80);
+}
 const Results = lazy(() => import("./Results").then((m) => ({ default: m.Results })));
 const BasicMode = lazy(() => import("./BasicMode").then((m) => ({ default: m.BasicMode })));
 
@@ -161,7 +168,7 @@ export function AccessBridgeApp() {
     const { extractFacts } = await import("@/core/facts");
     setBasic({ sheet: extractFacts(text), notice: text, reason });
     announce(`Basic mode: key facts found by code, no AI steps. ${reason}`);
-    setTimeout(() => basicRef.current?.focus(), 80);
+    focusWhenReady(basicRef);
   };
 
   const finish = (r: AnalysisResult, mode: SdkMode | null) => {
@@ -172,7 +179,7 @@ export function AccessBridgeApp() {
     console.debug("[accessbridge]", workflow?.describeForLog(r)); // metadata only: never the notice text
     if (r.ok) {
       announce(`Analysis complete. ${r.plan.counts.supported + r.plan.counts.needs_review} steps found. ${r.plan.statusReason}`);
-      setTimeout(() => resultsRef.current?.focus(), 80);
+      focusWhenReady(resultsRef);
       return;
     }
     const rec = mode ? recoveryFor(r.code, { sdkMode: mode, device: device?.status ?? null, online: navigator.onLine }) : null;
@@ -455,7 +462,7 @@ export function AccessBridgeApp() {
     if (r.ok) {
       setResult(r);
       announce(`Re-check complete. ${r.plan.counts.supported + r.plan.counts.needs_review} steps. ${r.plan.statusReason}`);
-      setTimeout(() => resultsRef.current?.focus(), 80);
+      focusWhenReady(resultsRef);
     } else {
       setRecheckError(r.message);
       announce(`Re-check failed. ${r.message} Your earlier checklist is unchanged.`);
