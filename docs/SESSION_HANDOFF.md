@@ -2,6 +2,21 @@
 
 Written Sat 28 Nov 2026, 14:07 WAT. A fresh session reads this first, then `CLAUDE.md`, `docs/engineering/IMPLEMENTATION_LEDGER.md` and `docs/engineering/EVIDENCE_REGISTER.md`.
 
+## FEATURE FREEZE: tag `v1.0-freeze` at `fa28244` (Sun 29 Nov, about 19:10 WAT). No features after this.
+- **Revised plan from the owner:** the PC was set never to sleep on the charger. The 4–6 h "hangs" were the PC sleeping.
+- **Done since the polish build:**
+  - Cuts: native Android/iOS and WhatsApp are marked Planned.
+  - Polish (copy and CSS).
+  - Voice-lite: reader bar, Alt+Shift shortcuts listed under Help.
+  - Ask about this notice.
+- **Next, release only (brief section K):**
+  - LICENSE Apache-2.0 (© Abdulkareem Abdulfatai Folarin, 2026).
+  - README "Try it in 60 seconds" and docs 00–07.
+  - Secret scan of the working tree and full history. STOP if a real secret is found.
+  - `docs/submission/devpost-draft.md`.
+  - `gh` commands for the owner.
+  - Final deploy, smoke:prod, tag `v1.0-submission`.
+
 ## Sun 29 Nov: UI overhaul and P0 reliability (brief "Premium, calm UI")
 - **Usage limits:** none hit since 04:15. The large gaps (04:15→11:23, 12:05→18:19) came from long stalled runs, possibly while the PC was asleep: Playwright timers overran by hours. Check `Get-Date` on resume.
 - **P0 (`ca43525`, `4b095ae`):** progressive sentence results; Cancel keeps finished steps; 60 s watchdog (reset the session once, then stop and offer cloud or basic reading); tighter candidate selection; batching method built but **not measured** (the eval runs failed or hung), so **not adopted**.
@@ -86,8 +101,10 @@ The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
 ## Deployments
 | Role | Deployment ID | Code | Notes |
 |---|---|---|---|
-| **Current production** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_BjzcF9Eq97qFWsh9LMZpSpkwC7J3` | `a3d63ca` | UI overhaul + P0 reliability. smoke:prod 4/4 PASS (29 Nov 18:20) |
-| **Rollback target** | `dpl_2HHiyAdKoPxoy975C9mnTKRB48Bn` | `02544d3` | Phase 3 UI (hero, flyer action, platform cards) + a11y focus fix. Deployed Sun 03:40 WAT. Gate `verify-02544d3.txt` exit 0 (245 unit, 63 e2e). smoke:prod static PASS, cloud blocked in automation, offline Auto hostel timed out at 420 s (known latency issue). Lighthouse alias 80–85 |
+| **Current production (FREEZE)** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_4j5Mhm6pdaLV1dw3rWYd7Br3ZiK4` | `fa28244` | v1.0-freeze: UI, P0 reliability, cuts, polish, voice-lite, Ask. Gate `verify-fa28244.txt` exit 0. smoke:prod 4/4 PASS (29 Nov 19:10) |
+| **Rollback target** | `dpl_Fs5q7tpPFP3gkMMvuUsSVtF3rVBy` | `024d384` | Polish build, smoke 4/4 |
+| Older | `dpl_BjzcF9Eq97qFWsh9LMZpSpkwC7J3` | `a3d63ca` | UI overhaul |
+| Older | `dpl_2HHiyAdKoPxoy975C9mnTKRB48Bn` | `02544d3` | Phase 3 UI (hero, flyer action, platform cards) + a11y focus fix. Deployed Sun 03:40 WAT. Gate `verify-02544d3.txt` exit 0 (245 unit, 63 e2e). smoke:prod static PASS, cloud blocked in automation, offline Auto hostel timed out at 420 s (known latency issue). Lighthouse alias 80–85 |
 | Older | `dpl_97nhwKtryBxd3qQgstuqWKhzCfiW` | `5150a6b` | A–E: sentence mode (default), multi-action, relative dates, Gemini fallback, 180 s device timeout, perf budget, lazy OCR/PDF, Phase 2 UI. Deployed 22:49 WAT. Gate `verify-d8f34f2.txt` exit 0. smoke:prod: static PASS; cloud **blocked in automation**; offline Auto on the real model PASS once (3.3 min), timed out once at sentence 9/13 (420 s) |
 | Older | `dpl_9ekJPgUmaMyFXcin8y99V82hpcp3` | `4f73106` | Phase 1 + negation + ambiguous dates. Owner human cloud check 14:31 WAT (R18) |
 | Older | `dpl_3RXsxZD5YLZZVAtsJRzmLWRRLbL9` | `b12d217` | Phase 1 |
