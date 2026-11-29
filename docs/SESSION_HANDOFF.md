@@ -35,6 +35,17 @@ Written Sat 28 Nov 2026, 14:07 WAT. A fresh session reads this first, then `CLAU
   - **E**: gate green at `d8f34f2`, deployed `dpl_97nh…`, smoke:prod run. smoke:ondevice was running at 23:07.
 - **Known issue (new):** on-device sentence-mode latency varies a lot between runs on this PC (the hostel notice took 274 s, 3.3 min, and more than 7 min). Progress ("Checked sentence n of N") and Cancel are shown.
 
+- **Phase 3 done (Sun 03:40 WAT):**
+  - Hero and how-it-works.
+  - "Try a sample WhatsApp flyer".
+  - "Where it runs" platform cards. Update a card's status ONLY when that platform is built and tested.
+  - Screenshots `artifacts/screenshots/0{1..4}-*-{1440,390}.png`.
+- **On-device reliability** (`docs/submission/evidence/ondevice-dpl_97nh-summary.md`):
+  - Runs that complete find many steps.
+  - Later runs in the same launch are often very slow, and one run hung (overnight, PC possibly locked).
+  - Cause not isolated; needs the owner's manual run.
+- **Next:** Phase 4 (voice-first), then Phase 6 (Android), Phase 5 (WhatsApp), Phase 6b (iOS). Phase 7 starts Sun 20:00 regardless.
+
 ## Rules in force
 The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
 - The product is now **AccessBridge Edge**: global and English-only at launch.
@@ -61,8 +72,9 @@ The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
 ## Deployments
 | Role | Deployment ID | Code | Notes |
 |---|---|---|---|
-| **Current production** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_97nhwKtryBxd3qQgstuqWKhzCfiW` | `5150a6b` | A–E: sentence mode (default), multi-action, relative dates, Gemini fallback, 180 s device timeout, perf budget, lazy OCR/PDF, Phase 2 UI. Deployed 22:49 WAT. Gate `verify-d8f34f2.txt` exit 0. smoke:prod: static PASS; cloud **blocked in automation**; offline Auto on the real model PASS once (3.3 min), timed out once at sentence 9/13 (420 s) |
-| **Rollback target** | `dpl_9ekJPgUmaMyFXcin8y99V82hpcp3` | `4f73106` | Phase 1 + negation + ambiguous dates. Owner human cloud check 14:31 WAT (R18) |
+| **Current production** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_2HHiyAdKoPxoy975C9mnTKRB48Bn` | `02544d3` | Phase 3 UI (hero, flyer action, platform cards) + a11y focus fix. Deployed Sun 03:40 WAT. Gate `verify-02544d3.txt` exit 0 (245 unit, 63 e2e). smoke:prod static PASS, cloud blocked in automation, offline Auto hostel timed out at 420 s (known latency issue). Lighthouse alias 80–85 |
+| **Rollback target** | `dpl_97nhwKtryBxd3qQgstuqWKhzCfiW` | `5150a6b` | A–E: sentence mode (default), multi-action, relative dates, Gemini fallback, 180 s device timeout, perf budget, lazy OCR/PDF, Phase 2 UI. Deployed 22:49 WAT. Gate `verify-d8f34f2.txt` exit 0. smoke:prod: static PASS; cloud **blocked in automation**; offline Auto on the real model PASS once (3.3 min), timed out once at sentence 9/13 (420 s) |
+| Older | `dpl_9ekJPgUmaMyFXcin8y99V82hpcp3` | `4f73106` | Phase 1 + negation + ambiguous dates. Owner human cloud check 14:31 WAT (R18) |
 | Older | `dpl_3RXsxZD5YLZZVAtsJRzmLWRRLbL9` | `b12d217` | Phase 1 |
 | Older | `dpl_59zWMHaEzF53XX9mEBU27BhFwxCL` | `de3c3d0` | Owner-verified by hand (R11) |
 | Oldest | `dpl_CrV9XcMhRFsFawemGxLdehzYGvc8` | — | Sample-only page |

@@ -34,6 +34,16 @@ Measured Sat 28 Nov 2026, 22:20–22:45 WAT, on one Windows PC. These are local 
 - **Next steps, not done:** split the app component so the first screen hydrates less, and check the LCP render delay on the deployed alias.
 - **Discarded runs:** one set of three runs was thrown away. A stale server process answered with HTTP 500 for the new chunks, which made those results invalid.
 
+### Deployed alias (`dpl_2HHiyAdKoPxoy975C9mnTKRB48Bn`, Sun 29 Nov 03:50 WAT, same Lighthouse profile)
+
+| Run | Performance | Accessibility | Best practices | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|
+| 1 | 85 | 100 | 100 | 1.9 s | 3.0 s | 320 ms | 0 |
+| 2 | 82 | 100 | 100 | 2.2 s | 2.6 s | 490 ms | 0 |
+| 3 | 80 | 100 | 100 | 2.1 s | 2.5 s | 550 ms | 0 |
+
+Target 90 not met on the alias either (80–85).
+
 ## 3. OCR, PDF and speech load only when used
 - **Removed:** the page used to call `preloadOcr()` on every production load. That call is gone.
 - **When the engines load now:**
