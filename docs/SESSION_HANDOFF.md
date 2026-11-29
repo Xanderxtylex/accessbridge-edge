@@ -2,6 +2,16 @@
 
 Written Sat 28 Nov 2026, 14:07 WAT. A fresh session reads this first, then `CLAUDE.md`, `docs/engineering/IMPLEMENTATION_LEDGER.md` and `docs/engineering/EVIDENCE_REGISTER.md`.
 
+## RELEASE DONE: tag `v1.0-submission` (Sun 29 Nov, about 19:20 WAT)
+- **Production:** `dpl_GFwTASnhxCHvg2NbLV1S4wy3AbGH`. **Rollback:** `dpl_4j5Mhm6pdaLV1dw3rWYd7Br3ZiK4` (the freeze build, the same code).
+- **Released:** LICENSE (© 2026 Abdulkareem Abdulfatai Folarin) and NOTICE, the README for judges, docs 00–07, `docs/submission/devpost-draft.md`, and `docs/submission/gh-commands.md`.
+- **Secret scan:** clean in the working tree and all 67 commits.
+- **Owner to do:**
+  - Run the gh commands (the repo is not on GitHub yet; there is no remote).
+  - Record the video.
+  - Do the manual checks in the final report.
+  - Submit on Devpost before **Mon 30 Nov, 23:00 WAT**.
+
 ## FEATURE FREEZE: tag `v1.0-freeze` at `fa28244` (Sun 29 Nov, about 19:10 WAT). No features after this.
 - **Revised plan from the owner:** the PC was set never to sleep on the charger. The 4–6 h "hangs" were the PC sleeping.
 - **Done since the polish build:**
@@ -101,7 +111,8 @@ The owner's brief (phases 0–7) and the **amendment of 28 Nov** both apply.
 ## Deployments
 | Role | Deployment ID | Code | Notes |
 |---|---|---|---|
-| **Current production (FREEZE)** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_4j5Mhm6pdaLV1dw3rWYd7Br3ZiK4` | `fa28244` | v1.0-freeze: UI, P0 reliability, cuts, polish, voice-lite, Ask. Gate `verify-fa28244.txt` exit 0. smoke:prod 4/4 PASS (29 Nov 19:10) |
+| **Current production (SUBMISSION)** (alias `accessbridge-ai-rho.vercel.app`) | `dpl_GFwTASnhxCHvg2NbLV1S4wy3AbGH` | `02ee735` | v1.0-submission (docs only after the freeze). Gate `verify-02ee735.txt` exit 0 (262 unit, 83 e2e, 67 commits scanned). smoke:prod 4/4 (19:17). Lighthouse / 78, /app 73 |
+| Freeze build | `dpl_4j5Mhm6pdaLV1dw3rWYd7Br3ZiK4` | `fa28244` | v1.0-freeze: UI, P0 reliability, cuts, polish, voice-lite, Ask. Gate `verify-fa28244.txt` exit 0. smoke:prod 4/4 PASS (29 Nov 19:10) |
 | **Rollback target** | `dpl_Fs5q7tpPFP3gkMMvuUsSVtF3rVBy` | `024d384` | Polish build, smoke 4/4 |
 | Older | `dpl_BjzcF9Eq97qFWsh9LMZpSpkwC7J3` | `a3d63ca` | UI overhaul |
 | Older | `dpl_2HHiyAdKoPxoy975C9mnTKRB48Bn` | `02544d3` | Phase 3 UI (hero, flyer action, platform cards) + a11y focus fix. Deployed Sun 03:40 WAT. Gate `verify-02544d3.txt` exit 0 (245 unit, 63 e2e). smoke:prod static PASS, cloud blocked in automation, offline Auto hostel timed out at 420 s (known latency issue). Lighthouse alias 80–85 |

@@ -42,10 +42,10 @@ The gate runs in this order:
   - 0 cloud requests (`lowend-offline-basic.json`).
 - **Offline reading download:** **8,241,862 bytes** (one OCR core + English data + worker + PDF worker), measured in the browser (`offline-reading-download.json`).
 - **Up-front JS, gzip:** `/` 184.9 KiB, `/app` 201.7 KiB (`js-budget.json`). Budgets: 190 and 210 KiB.
-- **Lighthouse mobile on the live alias** (simulated slow 4G, 4× CPU): see `lighthouse/`.
-  - Latest: `/` **85**, `/app` **77**.
+- **Lighthouse mobile on the live alias** (simulated slow 4G, 4× CPU, single runs): see `lighthouse/`.
+  - Performance `/` **78–85**, `/app` **73–77** (`dpl_Fs5q`, `dpl_GFwT`, 29 Nov).
   - Accessibility 100, best practices 100.
-  - The 95 target for `/` is **not met**.
+  - The 95 target for `/` is **not met**. The remaining cost is React hydration and an LCP render delay.
 
 ## UI
 - **Before and after:** 26 → 28 screenshots of every state at 1280 and 390 px (`artifacts/ui-audit/`).

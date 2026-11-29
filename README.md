@@ -45,6 +45,7 @@ Built for blind and low-vision people, with **Firebase AI Logic hybrid inference
 | Offline Basic reading of the sample flyer | **3.0 s** from photo to facts, at 360×640 with 4× CPU throttling (desktop CPU, not a real low-end phone) |
 | Offline reading download | **8,241,862 bytes**, measured in the browser |
 | Up-front JS (gzip) | `/` 184.9 KiB, `/app` 201.7 KiB. Budgets are enforced in the build |
+| Lighthouse mobile, live site (single runs) | Performance `/` 78–85, `/app` 73–77 (target 95 not met). Accessibility 100 |
 | Tests (gate `npm run verify`) | 262 unit, 83 end-to-end (desktop + mobile emulation), axe checks, UI design guards |
 
 ## Honest limits
