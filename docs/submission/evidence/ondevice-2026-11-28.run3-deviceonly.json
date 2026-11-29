@@ -1,0 +1,20 @@
+{
+  "deployment": "dpl_97nhwKtryBxd3qQgstuqWKhzCfiW",
+  "alias": "https://accessbridge-ai-rho.vercel.app",
+  "deviceStatus": "On-device model: The on-device model is ready on this computer. (Chrome 158 (desktop)) It can also read images.",
+  "runs": [
+    {
+      "caseId": "riverbend-registration",
+      "processing": "On this device only",
+      "ok": true,
+      "error": null,
+      "badge": "On this device (Chrome's built-in model)",
+      "steps": 9,
+      "deviceLabels": 9,
+      "generateContent": 0,
+      "durationMs": 200521,
+      "recheckOffered": false
+    }
+  ],
+  "recheck": null
+}
