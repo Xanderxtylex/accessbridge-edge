@@ -33,6 +33,12 @@ export interface AnalysisOk {
   method: DeviceMethod;
   /** Sentence mode only: candidate sentences that produced no accepted step, so omissions are never silent. */
   unturned?: Unturned[];
+  /** Sentence mode: more sentences are still being checked (progressive result). */
+  partial?: { done: number; total: number };
+  /** The user cancelled; finished steps are kept. */
+  cancelled?: boolean;
+  /** The on-device model stopped answering twice; these sentences were not checked. The UI offers cloud or basic reading. */
+  stalled?: { remaining: Candidate[]; message: string };
 }
 
 export interface Unturned {
@@ -126,32 +132,110 @@ async function runSentence(c: Candidate, title: string, provider: InferenceProvi
   }
 }
 
+/** A sentence with no answer within this time is treated as stalled (watchdog). */
+export const SENTENCE_WATCHDOG_MS = 60_000;
+
+/** Run one sentence with a watchdog. `stalled` is true when the watchdog (not the user) stopped it. */
+async function runSentenceWatched(
+  c: Candidate,
+  title: string,
+  provider: InferenceProvider,
+  options: AnalyseOptions,
+): Promise<{ run: ChunkRun; stalled: boolean }> {
+  const watch = new AbortController();
+  const timer = setTimeout(() => watch.abort(), options.sentenceTimeoutMs ?? SENTENCE_WATCHDOG_MS);
+  try {
+    const run = await runSentence(c, title, provider, { ...options, signal: AbortSignal.any([options.signal, watch.signal]) });
+    const stalled = !!run.error && watch.signal.aborted && !options.signal.aborted;
+    return { run: stalled ? { ...run, error: { code: "STALLED", message: "The model on this device stopped answering." } } : run, stalled };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * Sentence mode: code picks candidate sentences; the model judges each one in its own single-turn prompt, one after
- * another; code builds each step (the quote is the sentence) and the full verifier checks the merged plan.
+ * The sentence loop behind sentence mode. Code picked the candidates; the model judges each one on its own; after
+ * each sentence the steps so far are verified against the WHOLE notice and reported (progressive results).
+ * Watchdog: a sentence with no answer in 60 s is aborted, the device session is reset once and the sentence retried;
+ * a second stall stops the run with `stalled` (remaining sentences listed) instead of hanging. Cancel keeps finished steps.
  * Never throws.
  */
+async function sentenceLoop(
+  notice: string,
+  all: Candidate[],
+  todo: Candidate[],
+  prior: ChunkRun[],
+  provider: InferenceProvider,
+  options: AnalyseOptions,
+): Promise<AnalysisResult> {
+  const title = noticeTitle(notice, all);
+  const runs: ChunkRun[] = [...prior];
+  const processed = () => all.filter((c) => runs.some((r) => r.chunk.index === c.index));
+  let stalls = 0;
+  for (let i = 0; i < todo.length; i++) {
+    if (options.signal.aborted) break;
+    const c = todo[i];
+    let { run, stalled } = await runSentenceWatched(c, title, provider, options);
+    if (stalled) {
+      stalls++;
+      if (stalls === 1) {
+        provider.reset?.();
+        ({ run, stalled } = await runSentenceWatched(c, title, provider, options));
+        if (stalled) stalls++;
+      }
+      if (stalled) {
+        runs.push(run);
+        const done = processed();
+        const base = finalize(notice, done.length ? done : [c], runs, "sentence");
+        return {
+          ...base,
+          stalled: {
+            remaining: todo.slice(i + 1),
+            message: "The model on this device stopped answering, so the rest of your notice was not checked.",
+          },
+        };
+      }
+    }
+    runs.push(run);
+    options.onChunk?.(runs.length - prior.length, todo.length);
+    if (run.error && STOP_CODES.includes(run.error.code) && run.error.code !== "CANCELLED")
+      return { ok: false, stage: "inference", code: run.error.code, message: run.error.message, diagnostic: run.error.diagnostic };
+    if (options.onPartial && i < todo.length - 1)
+      options.onPartial({ ...finalize(notice, processed(), runs, "sentence"), partial: { done: i + 1, total: todo.length } });
+  }
+  const anyStep = runs.some((r) => r.proposal && r.proposal.tasks.length > 0);
+  if (options.signal.aborted) {
+    if (!anyStep) return { ok: false, stage: "inference", code: "CANCELLED", message: "The analysis was cancelled." };
+    return { ...finalize(notice, processed(), runs, "sentence"), cancelled: true };
+  }
+  if (runs.length > 0 && runs.every((r) => r.error)) {
+    const first = runs[0];
+    return { ok: false, stage: first.origin ? "parse" : "inference", code: first.error!.code, message: first.error!.message, diagnostic: first.error!.diagnostic };
+  }
+  return finalize(notice, all, runs, "sentence");
+}
+
+/** Sentence mode on a whole notice. */
 export async function analyseBySentence(rawNotice: string, provider: InferenceProvider, options: AnalyseOptions): Promise<AnalysisResult> {
   const v = validateNotice(rawNotice);
   if (!v.ok) return { ok: false, stage: "input", code: v.code, message: v.message };
   if (!provider.analyseSentence) return analyseNotice(rawNotice, provider, options, DEFAULT_CHUNK_CAP);
   const candidates = candidateSentences(v.text);
-  const title = noticeTitle(v.text, candidates);
-  const runs: ChunkRun[] = [];
-  for (const c of candidates) {
-    if (options.signal.aborted) break;
-    const run = await runSentence(c, title, provider, options);
-    runs.push(run);
-    options.onChunk?.(runs.length, candidates.length);
-    if (run.error && STOP_CODES.includes(run.error.code))
-      return { ok: false, stage: "inference", code: run.error.code, message: run.error.message, diagnostic: run.error.diagnostic };
-  }
-  if (options.signal.aborted) return { ok: false, stage: "inference", code: "CANCELLED", message: "The analysis was cancelled." };
-  if (runs.length > 0 && runs.every((r) => r.error)) {
-    const first = runs[0];
-    return { ok: false, stage: first.origin ? "parse" : "inference", code: first.error!.code, message: first.error!.message, diagnostic: first.error!.diagnostic };
-  }
-  return finalize(v.text, candidates, runs, "sentence");
+  return sentenceLoop(v.text, candidates, candidates, [], provider, options);
+}
+
+/** After a stall: check the remaining sentences with `provider` (e.g. the cloud, after consent) and merge. */
+export async function continueBySentence(prev: AnalysisOk, provider: InferenceProvider, options: AnalyseOptions): Promise<AnalysisResult> {
+  if (!prev.stalled || !provider.analyseSentence) return prev;
+  const all = candidateSentences(prev.notice);
+  const keep = prev.runs.filter((r) => !r.error);
+  const todo = all.filter((c) => !keep.some((r) => r.chunk.index === c.index));
+  return sentenceLoop(prev.notice, all, todo, keep, provider, options);
+}
+
+/** Basic reading of only the sentences the model did not check (no AI). */
+export function remainingText(prev: AnalysisOk): string {
+  return (prev.stalled?.remaining ?? []).map((c) => c.text).join("\n");
 }
 
 /** Dispatch on the on-device extraction method. */

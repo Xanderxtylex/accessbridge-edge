@@ -314,7 +314,18 @@ export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
       // One prepared model instance (cached per kind and mode); each prompt is a fresh single-turn session.
       return runPrompt(fixedMode ?? modeFromPreference(preference), "sentence", buildSentencePrompt(sentence, title), signal);
     },
+    reset() {
+      resetDeviceSessions();
+    },
   };
+}
+
+/**
+ * Watchdog reset: forget the cached device-capable models, so the next prompt builds a new model object and the SDK
+ * opens a new Chrome session (the old adapter's session is released with it). Cloud-only models are kept.
+ */
+export function resetDeviceSessions(): void {
+  for (const key of [...models.keys()]) if (!key.includes(":only_in_cloud:")) models.delete(key);
 }
 
 /** Fetch the SDK code ahead of time (no initialisation, no data sent) so on-device analysis still works offline. */

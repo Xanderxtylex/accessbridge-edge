@@ -33,6 +33,31 @@ export interface Candidate extends Chunk {
   cues: string[];
 }
 
+const GREETING = /^(dear|hello|hi|greetings|good (morning|afternoon|evening))\b/;
+const SIGN_OFF = /^(signed|sgd|yours|regards|kind regards|best regards|warm regards|sincerely|thank you|thanks|cheers|by order)\b/;
+const META_LINE = /^(date|dated|ref|reference|ref\. no|our ref|your ref)\s*[:.]/;
+/** "Anamika Iyer, HEAD GIRL", "Dr. J. Okafor, Registrar": a name and a title, nothing to do. */
+const NAME_TITLE = /^(?:(?:dr|mr|mrs|ms|prof)\.?\s+)?[A-Z][\w.'-]*(?:\s+[A-Z][\w.'-]*){0,3},\s*[A-Za-z][A-Za-z .&'-]{1,40}$/;
+/** Words that make a heading still worth checking ("REGISTRATION CLOSES FRIDAY"). */
+const ACTION_CUE = /\b(must|should|required|pay|submit|apply|bring|register|attend|deadline|closes?|before|until|due|report|collect)\b/;
+
+/**
+ * Headers, titles, greetings, sign-offs and name lines are not steps. A heading is skipped only when it carries no
+ * date, amount, link or e-mail and no action word, so "Deadline: 5 December" or "PAY ₦5,000 BY FRIDAY" are kept.
+ */
+export function isBoilerplate(text: string, norm: string, hasValue: boolean): boolean {
+  if (GREETING.test(norm) || SIGN_OFF.test(norm) || META_LINE.test(norm)) return true;
+  if (NAME_TITLE.test(text.trim()) && !ACTION_CUE.test(norm)) return true;
+  if (hasValue || ACTION_CUE.test(norm)) return false;
+  const words = text.trim().split(/\s+/);
+  const noEndPunct = !/[.!?]$/.test(text.trim());
+  const allCaps = /[A-Z]/.test(text) && !/[a-z]/.test(text);
+  const capitalised = words.filter((w) => /^[A-Z0-9]/.test(w)).length / words.length;
+  const minor = new Set(["and", "of", "the", "for", "to", "in", "on", "at", "a", "an", "&", "—", "-", "–"]);
+  const titleCase = words.every((w) => /^[A-Z0-9]/.test(w) || minor.has(w.toLowerCase())) && capitalised >= 0.6;
+  return noEndPunct && words.length <= 12 && (allCaps || titleCase);
+}
+
 export function candidateSentences(source: string): Candidate[] {
   const order = numericDateOrder(normalizeSimple(source)).order;
   const out: Candidate[] = [];
@@ -40,6 +65,8 @@ export function candidateSentences(source: string): Candidate[] {
     if (s.text.length < MIN_SENTENCE_CHARS) continue;
     const norm = normalizeSimple(s.text);
     const claims = extractClaims(norm, order);
+    const hasValue = claims.dates.length + claims.amounts.length + claims.urls.length + claims.emails.length > 0;
+    if (isBoilerplate(s.text, norm, hasValue)) continue;
     const cues: string[] = [];
     const cue = CUES.exec(norm);
     if (cue) cues.push(`cue: ${cue[1]}`);

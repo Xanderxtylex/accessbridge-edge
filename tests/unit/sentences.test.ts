@@ -4,7 +4,7 @@ import { InferenceError } from "@/ai/types";
 import { candidateSentences, noticeTitle, parseSentenceAnswer, tasksFromSentence } from "@/core/sentences";
 import { verifyProposal } from "@/core/verify";
 import { EVAL_CASES } from "@/fixtures/eval";
-import { analyseBySentence } from "@/workflow/analyse";
+import { analyseBySentence, continueBySentence } from "@/workflow/analyse";
 
 const opts = (): AnalyseOptions => ({ signal: new AbortController().signal, preference: "prefer_on_device" });
 
@@ -143,5 +143,119 @@ describe("analyseBySentence", () => {
   it("a stop error ends the run instead of a silent partial plan", async () => {
     const r = await analyseBySentence(notice, fake(() => new InferenceError("OFFLINE", "offline")), opts());
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("progressive results, cancel and watchdog", () => {
+  const notice = EVAL_CASES[0].notice;
+  const step = (s: string) => JSON.stringify({ isStep: true, actions: [{ action: `Do this: ${s.slice(0, 50)}`, condition: "" }] });
+
+  it("reports the verified steps so far after each sentence", async () => {
+    const partials: number[] = [];
+    const provider: InferenceProvider = {
+      id: "firebase-hybrid",
+      analyse: async () => ({ rawText: "{}", origin: "on_device", latencyMs: 0 }),
+      analyseSentence: async (s) => ({ rawText: step(s), origin: "on_device", latencyMs: 1 }),
+    };
+    const r = await analyseBySentence(notice, provider, { ...opts(), onPartial: (p) => partials.push(p.plan.tasks.length) });
+    expect(r.ok).toBe(true);
+    expect(partials.length).toBeGreaterThan(3);
+    expect(partials).toEqual([...partials].sort((a, b) => a - b));
+    expect(partials[0]).toBe(1);
+  });
+
+  it("cancel keeps the finished steps", async () => {
+    const ctrl = new AbortController();
+    let n = 0;
+    const provider: InferenceProvider = {
+      id: "firebase-hybrid",
+      analyse: async () => ({ rawText: "{}", origin: "on_device", latencyMs: 0 }),
+      analyseSentence: async (s, _t, o) => {
+        if (++n === 3) ctrl.abort();
+        if (o.signal.aborted) throw new InferenceError("CANCELLED", "The analysis was cancelled.");
+        return { rawText: step(s), origin: "on_device", latencyMs: 1 };
+      },
+    };
+    const r = await analyseBySentence(notice, provider, { signal: ctrl.signal, preference: "prefer_on_device" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.cancelled).toBe(true);
+    expect(r.plan.tasks.length).toBe(2);
+  });
+
+  const stallingProvider = (stallAt: number[], resets: { n: number }): InferenceProvider => {
+    let n = 0;
+    return {
+      id: "firebase-hybrid",
+      analyse: async () => ({ rawText: "{}", origin: "on_device", latencyMs: 0 }),
+      analyseSentence: (s, _t, o) => {
+        const call = ++n;
+        if (!stallAt.includes(call)) return Promise.resolve({ rawText: step(s), origin: "on_device" as const, latencyMs: 1 });
+        // Never answers; only the abort signal ends it (like a stalled on-device session).
+        return new Promise((_res, rej) => o.signal.addEventListener("abort", () => rej(new InferenceError("CANCELLED", "stopped")), { once: true }));
+      },
+      reset: () => void resets.n++,
+    };
+  };
+
+  it("watchdog: one stall -> session reset and retry, then continues", async () => {
+    const resets = { n: 0 };
+    const r = await analyseBySentence(notice, stallingProvider([2], resets), { ...opts(), sentenceTimeoutMs: 30 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(resets.n).toBe(1);
+    expect(r.stalled).toBeUndefined();
+    expect(r.plan.tasks.length).toBe(candidateSentences(notice).length);
+  });
+
+  it("watchdog: stalls again -> stops with the finished steps and the remaining sentences, never hangs", async () => {
+    const resets = { n: 0 };
+    const r = await analyseBySentence(notice, stallingProvider([3, 4], resets), { ...opts(), sentenceTimeoutMs: 30 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(resets.n).toBe(1);
+    expect(r.stalled).toBeDefined();
+    expect(r.plan.tasks.length).toBe(2);
+    expect(r.stalled!.remaining.length).toBe(candidateSentences(notice).length - 3);
+  });
+
+  it("continue after a stall: the remaining sentences go to the given provider and merge", async () => {
+    const resets = { n: 0 };
+    const first = await analyseBySentence(notice, stallingProvider([3, 4], resets), { ...opts(), sentenceTimeoutMs: 30 });
+    if (!first.ok) throw new Error("expected ok");
+    const cloud: InferenceProvider = {
+      id: "firebase-hybrid",
+      analyse: async () => ({ rawText: "{}", origin: "in_cloud", latencyMs: 0 }),
+      analyseSentence: async (s) => ({ rawText: step(s), origin: "in_cloud", latencyMs: 1 }),
+    };
+    const r = await continueBySentence(first, cloud, opts());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.stalled).toBeUndefined();
+    expect(r.plan.tasks.length).toBe(candidateSentences(notice).length);
+    expect(r.origin).toBe("mixed");
+  });
+});
+
+describe("tighter candidate selection", () => {
+  it("skips headers, titles, greetings, sign-offs and name lines; keeps headings with values or actions", () => {
+    const n = [
+      "NOTICE",
+      "2026/2027 Hostel Accommodation: Application and Allocation",
+      "Dear students,",
+      "All students must submit the form by 3 December 2026.",
+      "PAY ₦5,000 BEFORE FRIDAY",
+      "Deadline: 5 December",
+      "Signed: Registrar",
+      "Yours faithfully,",
+      "Anamika Iyer, HEAD GIRL",
+      "Dr. J. Okafor, Registrar",
+      "Date: 24/04/2022",
+    ].join("\n");
+    expect(candidateSentences(n).map((c) => c.text)).toEqual([
+      "All students must submit the form by 3 December 2026.",
+      "PAY ₦5,000 BEFORE FRIDAY",
+      "Deadline: 5 December",
+    ]);
   });
 });

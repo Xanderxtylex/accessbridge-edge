@@ -18,8 +18,12 @@ export interface AnalyseOptions {
   preference: InferencePreference;
   /** Set when the notice is processed in parts (chunked on-device extraction). */
   part?: { index: number; total: number };
-  /** Progress callback: chunks done / total. */
+  /** Progress callback: chunks (or sentences) done / total. */
   onChunk?: (done: number, total: number) => void;
+  /** Sentence mode: the verified steps so far, after each sentence (progressive results). */
+  onPartial?: (partial: import("@/workflow/analyse").AnalysisOk) => void;
+  /** Sentence mode watchdog override (tests). */
+  sentenceTimeoutMs?: number;
 }
 
 export interface InferenceProvider {
@@ -27,6 +31,8 @@ export interface InferenceProvider {
   analyse(notice: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
   /** Sentence mode: one candidate sentence per single-turn prompt; rawText is a small JSON answer. */
   analyseSentence?(sentence: string, title: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
+  /** Drop the on-device session so the next prompt starts a fresh one (watchdog). */
+  reset?(): void;
 }
 
 export type InferenceErrorCode =
