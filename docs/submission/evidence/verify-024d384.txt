@@ -1,0 +1,182 @@
+npm notice run accessbridge-ai@0.1.0 verify
+npm notice run npm run typecheck && npm run lint && npm run ui:guards && npm test && npm run build && npm run scan:secrets:selftest && npm run scan:secrets && npm run test:e2e && npm run audit:prod
+npm notice run accessbridge-ai@0.1.0 typecheck
+npm notice run tsc --noEmit
+npm notice run accessbridge-ai@0.1.0 lint
+npm notice run eslint
+npm notice run accessbridge-ai@0.1.0 ui:guards
+npm notice run node scripts/ui-guards.mjs selftest && node scripts/ui-guards.mjs
+ui-guards selftest ok: 4 injected violations caught, 3 clean lines passed
+ui-guards ok: no literal colours or sizes outside src/app/tokens.css
+npm notice run accessbridge-ai@0.1.0 test
+npm notice run vitest run
+
+ RUN  v5.1.2 C:/Users/Xerxes/Projects/Nexa-Digitals-Gig/AccessBridge-AI
+
+
+ Test Files  15 passed (15)
+      Tests  254 passed (254)
+   Start at  18:45:26
+   Duration  3.34s (import 55%, tests 26%, transform 17%, worker 2%)
+
+npm notice run accessbridge-ai@0.1.0 prebuild
+npm notice run node scripts/copy-assets.mjs
+copied offline OCR and PDF assets into public/ocr and public/pdfjs
+npm notice run accessbridge-ai@0.1.0 build
+npm notice run next build
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 116ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.9s
+  Running TypeScript ...
+  Finished TypeScript in 7.9s ...
+  Collecting page data using 8 workers ...
+  Generating static pages using 8 workers (0/7) ...
+  Generating static pages using 8 workers (1/7) 
+  Generating static pages using 8 workers (3/7) 
+  Generating static pages using 8 workers (5/7) 
+✓ Generating static pages using 8 workers (7/7) in 3.5s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /app
+├ ○ /how-we-check
+└ ○ /manifest.webmanifest
+
+
+○  (Static)  prerendered as static content
+
+npm notice run accessbridge-ai@0.1.0 postbuild
+npm notice run node scripts/js-budget.mjs
+js-budget ok   /app               201.4 KiB gzip / 210 KiB budget (10 scripts, 644.9 KiB raw)
+js-budget ok   /how-we-check      173.7 KiB gzip / 190 KiB budget (8 scripts, 564.3 KiB raw)
+js-budget ok   /                  184.9 KiB gzip / 190 KiB budget (9 scripts, 596.5 KiB raw)
+js-budget ok   /_global-error     170.3 KiB gzip / 190 KiB budget (7 scripts, 556.4 KiB raw)
+js-budget ok   /_not-found        170.4 KiB gzip / 190 KiB budget (7 scripts, 556.6 KiB raw)
+npm notice run accessbridge-ai@0.1.0 scan:secrets:selftest
+npm notice run node scripts/scan-secrets.mjs selftest
+ok   google-api-key-shaped (AIza...)
+ok   app-check-debug-token VALUE
+ok   debug mode enabled in production build
+ok   NEXT_PUBLIC debug flag value inlined in build
+ok   debug token printed with its value
+ok   dev probe present in production build
+ok   gemini/google server api key env name
+ok   private key block
+ok   service-account json
+npm notice run accessbridge-ai@0.1.0 scan:secrets
+npm notice run node scripts/scan-secrets.mjs
+secret scan (all): 289 build files, 60 commits scanned; public web key known (allowed in client bundle only)
+no findings
+npm notice run accessbridge-ai@0.1.0 test:e2e
+npm notice run playwright test
+[WebServer] npm notice run accessbridge-ai@0.1.0 npx
+[WebServer] npm notice run ^"next^" start -p 3100
+
+Running 94 tests using 8 workers
+
+  ✓   8 [desktop] › tests\e2e\guards.spec.ts:87:1 › guards: motion is off under prefers-reduced-motion and under the app's setting (2.8s)
+  ✓   5 [desktop] › tests\e2e\hybrid-routing.spec.ts:89:1 › offline + Cloud + ready device: a dialog offers this device instead of a dead end (F2), keyboard only (7.0s)
+  ✓   4 [desktop] › tests\e2e\hybrid-routing.spec.ts:72:1 › offline + Automatic + ready device: runs on this device automatically and says so (F2) (7.6s)
+  ✓   1 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: landing (normal contrast) (7.9s)
+  ✓   9 [desktop] › tests\e2e\guards.spec.ts:99:1 › guards catch injected violations (each guard proven once) (4.8s)
+  ✓  11 [desktop] › tests\e2e\hybrid-routing.spec.ts:152:1 › This device only, on a browser without the built-in model, is honestly blocked (1.4s)
+  ✓   6 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: workspace (normal contrast) (9.0s)
+  ✓  13 [desktop] › tests\e2e\hybrid-routing.spec.ts:165:1 › a device failure is labelled as a device failure (not cloud quota) and offers the cloud only with consent (2.1s)
+  ✓   7 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: cloud-dialog (normal contrast) (10.7s)
+  ✓  10 [desktop] › tests\e2e\hybrid-routing.spec.ts:132:1 › Automatic without a device model asks before sending; 'Keep it on this device' sends nothing (4.4s)
+  ✓   3 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: basic (normal contrast) (11.8s)
+  ✓  16 [desktop] › tests\e2e\inputs.spec.ts:61:1 › PDF with a text layer is read on this device; Basic reading states how dates were read (2.9s)
+  ✓   2 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: results (normal contrast) (14.3s)
+  ✓  12 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: landing (high contrast) (8.0s)
+  ✓  20 [desktop] › tests\e2e\inputs.spec.ts:86:1 › voice note: a dialog asks before sending to the cloud; Cancel sends nothing and returns focus (3.7s)
+  ✓  15 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: workspace (high contrast) (8.1s)
+  ✓  17 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: cloud-dialog (high contrast) (8.6s)
+  ✓  14 [desktop] › tests\e2e\inputs.spec.ts:44:1 › photo: keyboard -> local OCR on this device -> text with its source; axe clean (11.1s)
+  ✓  18 [desktop] › tests\e2e\inputs.spec.ts:76:1 › scanned PDF pages go through local OCR (8.6s)
+  ✓  19 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: basic (high contrast) (8.8s)
+  ✓  24 [desktop] › tests\e2e\journey.spec.ts:18:1 › landing explains the product and opens the workspace (3.7s)
+  ✓  25 [desktop] › tests\e2e\journey.spec.ts:29:3 › notice → evidence-checked checklist (sample, production build) › golden path: focus moves to the result, summary first, sample honestly labelled (2.2s)
+  ✓  27 [desktop] › tests\e2e\journey.spec.ts:50:3 › notice → evidence-checked checklist (sample, production build) › flawed checklist is flagged: missing fee and exemption listed under 'Also in your notice' (1.8s)
+  ✓  26 [desktop] › tests\e2e\journey.spec.ts:58:3 › notice → evidence-checked checklist (sample, production build) › text aimed at the AI is ignored and the step drawn from it is not added (2.0s)
+  ✓  28 [desktop] › tests\e2e\journey.spec.ts:67:3 › notice → evidence-checked checklist (sample, production build) › empty notice: the button stays usable and sends you to the box (1.5s)
+  ✓  29 [desktop] › tests\e2e\journey.spec.ts:74:3 › notice → evidence-checked checklist (sample, production build) › invalid input: plain error, focus moves to it, the notice is kept (1.5s)
+  ✓  23 [desktop] › tests\e2e\inputs.spec.ts:115:1 › landing 'Try a sample notice' opens the workspace with the flyer read (6.6s)
+  ✓  30 [desktop] › tests\e2e\journey.spec.ts:85:3 › notice → evidence-checked checklist (sample, production build) › display menu changes text size, contrast and motion (2.2s)
+  ✓  31 [desktop] › tests\e2e\journey.spec.ts:96:3 › notice → evidence-checked checklist (sample, production build) › skip link first; the notice box is reached within 3 Tab presses from it (1.6s)
+  ✓  21 [desktop] › tests\e2e\guards.spec.ts:66:5 › guards: results (high contrast) (11.3s)
+  ✓  22 [desktop] › tests\e2e\inputs.spec.ts:100:1 › sample flyer (keyboard) -> read on this device -> Basic reading; axe clean (9.5s)
+  ✓  37 [desktop] › tests\e2e\journey.spec.ts:135:5 › wording (rendered page) › no forbidden wording in the results (clean), including collapsed sections (2.1s)
+  ✓  36 [desktop] › tests\e2e\journey.spec.ts:135:5 › wording (rendered page) › no forbidden wording in the results (injected), including collapsed sections (2.4s)
+  ✓  35 [desktop] › tests\e2e\journey.spec.ts:135:5 › wording (rendered page) › no forbidden wording in the results (omitted), including collapsed sections (2.5s)
+  ✓  34 [desktop] › tests\e2e\journey.spec.ts:118:3 › automated accessibility checks (axe): a supplement, not proof of conformance › workspace has no axe violations (3.9s)
+  ✓  38 [desktop] › tests\e2e\journey.spec.ts:140:3 › wording (rendered page) › no forbidden wording on the landing, the workspace or the error state (1.8s)
+  ✓  39 [desktop] › tests\e2e\journey.spec.ts:152:1 › sample notices never contact Google or Firebase (2.0s)
+  -  45 [desktop] › tests\e2e\screenshots.spec.ts:23:3 › screenshots at 1440px
+  -  46 [desktop] › tests\e2e\screenshots.spec.ts:23:3 › screenshots at 390px
+  -  47 [desktop] › tests\e2e\ui-audit.spec.ts:84:1 › audit
+  ✓  33 [desktop] › tests\e2e\journey.spec.ts:112:5 › automated accessibility checks (axe): a supplement, not proof of conformance › results have no axe violations (high contrast) (5.9s)
+  ✓  32 [desktop] › tests\e2e\journey.spec.ts:112:5 › automated accessibility checks (axe): a supplement, not proof of conformance › results have no axe violations (normal contrast) (6.1s)
+  ✓  41 [desktop] › tests\e2e\offline.spec.ts:75:1 › the app opens with no connection after the first visit (3.5s)
+  -  48 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: landing (normal contrast)
+  ✓  43 [desktop] › tests\e2e\offline.spec.ts:106:1 › offline voice note is saved locally and only sent after asking again (3.7s)
+  -  49 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: landing (high contrast)
+  -  50 [mobile] › tests\e2e\guards.spec.ts:87:1 › guards: motion is off under prefers-reduced-motion and under the app's setting
+  -  51 [mobile] › tests\e2e\guards.spec.ts:99:1 › guards catch injected violations (each guard proven once)
+  -  52 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: workspace (normal contrast)
+  -  54 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: workspace (high contrast)
+  -  56 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: results (normal contrast)
+  -  57 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: results (high contrast)
+  ✓  40 [desktop] › tests\e2e\offline.spec.ts:60:1 › OCR and PDF engines are not fetched until the user asks (7.0s)
+  -  59 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: basic (normal contrast)
+  -  60 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: basic (high contrast)
+  -  61 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: cloud-dialog (normal contrast)
+  -  63 [mobile] › tests\e2e\guards.spec.ts:66:5 › guards: cloud-dialog (high contrast)
+  ✓  62 [mobile] › tests\e2e\hybrid-routing.spec.ts:165:1 › a device failure is labelled as a device failure (not cloud quota) and offers the cloud only with consent (1.9s)
+  ✓  58 [mobile] › tests\e2e\hybrid-routing.spec.ts:132:1 › Automatic without a device model asks before sending; 'Keep it on this device' sends nothing (4.4s)
+  ✓  42 [desktop] › tests\e2e\offline.spec.ts:83:1 › offline basic mode on an image: local OCR -> key facts by code -> read aloud, nothing sent (10.8s)
+  ✓  53 [mobile] › tests\e2e\hybrid-routing.spec.ts:72:1 › offline + Automatic + ready device: runs on this device automatically and says so (F2) (6.6s)
+  ✓  65 [mobile] › tests\e2e\inputs.spec.ts:61:1 › PDF with a text layer is read on this device; Basic reading states how dates were read (2.8s)
+  ✓  67 [mobile] › tests\e2e\hybrid-routing.spec.ts:152:1 › This device only, on a browser without the built-in model, is honestly blocked (1.6s)
+  ✓  55 [mobile] › tests\e2e\hybrid-routing.spec.ts:89:1 › offline + Cloud + ready device: a dialog offers this device instead of a dead end (F2), keyboard only (10.9s)
+  ✓  70 [mobile] › tests\e2e\journey.spec.ts:18:1 › landing explains the product and opens the workspace (3.9s)
+  ✓  73 [mobile] › tests\e2e\journey.spec.ts:50:3 › notice → evidence-checked checklist (sample, production build) › flawed checklist is flagged: missing fee and exemption listed under 'Also in your notice' (2.1s)
+  ✓  72 [mobile] › tests\e2e\journey.spec.ts:29:3 › notice → evidence-checked checklist (sample, production build) › golden path: focus moves to the result, summary first, sample honestly labelled (2.6s)
+  ✓  44 [desktop] › tests\e2e\offline.spec.ts:127:1 › low-end mobile (360x640, 4x CPU throttle): offline basic mode on an image works; time recorded (17.8s)
+  ✓  66 [mobile] › tests\e2e\inputs.spec.ts:76:1 › scanned PDF pages go through local OCR (9.7s)
+  ✓  75 [mobile] › tests\e2e\journey.spec.ts:67:3 › notice → evidence-checked checklist (sample, production build) › empty notice: the button stays usable and sends you to the box (1.0s)
+  ✓  69 [mobile] › tests\e2e\inputs.spec.ts:115:1 › landing 'Try a sample notice' opens the workspace with the flyer read (7.5s)
+  ✓  64 [mobile] › tests\e2e\inputs.spec.ts:44:1 › photo: keyboard -> local OCR on this device -> text with its source; axe clean (12.0s)
+  ✓  74 [mobile] › tests\e2e\journey.spec.ts:58:3 › notice → evidence-checked checklist (sample, production build) › text aimed at the AI is ignored and the step drawn from it is not added (1.6s)
+  ✓  77 [mobile] › tests\e2e\journey.spec.ts:96:3 › notice → evidence-checked checklist (sample, production build) › skip link first; the notice box is reached within 3 Tab presses from it (1.5s)
+  ✓  71 [mobile] › tests\e2e\inputs.spec.ts:86:1 › voice note: a dialog asks before sending to the cloud; Cancel sends nothing and returns focus (4.8s)
+  ✓  68 [mobile] › tests\e2e\inputs.spec.ts:100:1 › sample flyer (keyboard) -> read on this device -> Basic reading; axe clean (10.2s)
+  ✓  76 [mobile] › tests\e2e\journey.spec.ts:85:3 › notice → evidence-checked checklist (sample, production build) › display menu changes text size, contrast and motion (1.9s)
+  ✓  81 [mobile] › tests\e2e\journey.spec.ts:135:5 › wording (rendered page) › no forbidden wording in the results (clean), including collapsed sections (2.7s)
+  ✓  80 [mobile] › tests\e2e\journey.spec.ts:118:3 › automated accessibility checks (axe): a supplement, not proof of conformance › workspace has no axe violations (3.8s)
+  ✓  84 [mobile] › tests\e2e\journey.spec.ts:140:3 › wording (rendered page) › no forbidden wording on the landing, the workspace or the error state (2.4s)
+  ✓  83 [mobile] › tests\e2e\journey.spec.ts:135:5 › wording (rendered page) › no forbidden wording in the results (injected), including collapsed sections (3.0s)
+  ✓  82 [mobile] › tests\e2e\journey.spec.ts:135:5 › wording (rendered page) › no forbidden wording in the results (omitted), including collapsed sections (3.2s)
+  ✓  85 [mobile] › tests\e2e\journey.spec.ts:74:3 › notice → evidence-checked checklist (sample, production build) › invalid input: plain error, focus moves to it, the notice is kept (1.7s)
+  -  91 [mobile] › tests\e2e\offline.spec.ts:127:1 › low-end mobile (360x640, 4x CPU throttle): offline basic mode on an image works; time recorded
+  -  92 [mobile] › tests\e2e\screenshots.spec.ts:23:3 › screenshots at 1440px
+  -  93 [mobile] › tests\e2e\screenshots.spec.ts:23:3 › screenshots at 390px
+  -  94 [mobile] › tests\e2e\ui-audit.spec.ts:84:1 › audit
+  ✓  78 [mobile] › tests\e2e\journey.spec.ts:112:5 › automated accessibility checks (axe): a supplement, not proof of conformance › results have no axe violations (normal contrast) (5.6s)
+  ✓  79 [mobile] › tests\e2e\journey.spec.ts:112:5 › automated accessibility checks (axe): a supplement, not proof of conformance › results have no axe violations (high contrast) (5.6s)
+  ✓  86 [mobile] › tests\e2e\journey.spec.ts:152:1 › sample notices never contact Google or Firebase (1.7s)
+  ✓  88 [mobile] › tests\e2e\offline.spec.ts:75:1 › the app opens with no connection after the first visit (3.3s)
+  ✓  87 [mobile] › tests\e2e\offline.spec.ts:60:1 › OCR and PDF engines are not fetched until the user asks (5.8s)
+  ✓  90 [mobile] › tests\e2e\offline.spec.ts:106:1 › offline voice note is saved locally and only sent after asking again (5.4s)
+  ✓  89 [mobile] › tests\e2e\offline.spec.ts:83:1 › offline basic mode on an image: local OCR -> key facts by code -> read aloud, nothing sent (8.8s)
+
+  19 skipped
+  75 passed (1.2m)
+npm notice run accessbridge-ai@0.1.0 audit:prod
+npm notice run npm audit --omit=dev
+found 0 vulnerabilities
+exit=0
