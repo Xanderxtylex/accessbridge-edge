@@ -51,3 +51,8 @@ dev-server.log
 # generated offline engines (scripts/copy-assets.mjs)
 /public/ocr/
 /public/pdfjs/
+
+# video production: large media stays out of git
+/artifacts/video/raw/
+/artifacts/video/final/
+/artifacts/video/work/

@@ -1,0 +1,19 @@
+# Video script: AccessBridge Edge (at most 2:55, English)
+
+Every result shown is a real run on the live site (https://accessbridge-ai-rho.vercel.app). "Sped up" is shown wherever time is compressed. S1 is labelled "Illustration". Times are targets. The final cut fits the footage to the narration and never cuts a step mid-appearance.
+
+| Scene | Target | On screen | Voiceover |
+|---|---|---|---|
+| S1 | 0:00–0:15 | A synthetic flyer in a plain chat-style frame (no WhatsApp branding). Caption: Screen reader: "Image." Label: "Illustration" | This is how most notices reach people. As a picture, in a group chat. A screen reader looks at it and says one word. Image. |
+| S2 | 0:15–0:30 | The same flyer, then a blurred generic summary | AI can summarise it. But a blind reader has no way to check whether that summary dropped a fee, or got a deadline wrong. |
+| S3 | 0:30–0:45 | The live landing page, slow scroll | AccessBridge Edge turns any notice into spoken steps, each tied to the exact words it came from. And it runs on your own device whenever it can. |
+| S4 | 0:45–1:20 | /app, Try a sample flyer, text read on the device, Run on Automatic, Make my checklist. Step 1 arrives in real time, the rest "Sped up". DevTools Network filtered to generateContent stays empty | The photo is read right here. Then Chrome's built-in Gemini Nano, through Firebase AI Logic, checks the notice one sentence at a time. The first step is ready in about sixteen seconds. And the network panel stays empty. Nothing went to the cloud. |
+| S5 | 1:20–1:45 | Show where it says this (highlight), the ambiguous-date warning, What the notice doesn't say | The AI only suggests. Code checks every step against the notice, and shows you the sentence behind it. When a date could mean the third of December or the twelfth of March, it tells you, instead of guessing. When something isn't in the notice, it says so. |
+| S6 | 1:45–2:00 | Ask about this notice: one answered question with its quote, one "The notice doesn't say" | You can ask questions. Every answer comes with the sentence it's based on. If the notice doesn't say, neither does AccessBridge. |
+| S7 | 2:00–2:10 | Read all aloud, started with a keyboard shortcut | Every step can be read aloud, with full keyboard control. |
+| S8 | 2:10–2:22 | Offline, a photo, Basic reading | No connection? It still reads the notice on your device, and finds every date, amount and deadline, in about three seconds. |
+| S9 | 2:22–2:35 | Owner clip: Run on Cloud, Make my checklist, the consent dialog, Send to cloud, steps marked "Made in the cloud" | The cloud is there when you choose it, and it always asks first. Every step shows where it was made. |
+| S10 | 2:35–2:50 | architecture-1080p.png, then numbers-1080p.png, then the landing page with the URL | Asked one sentence at a time, the on-device model found twenty of twenty steps. Asked all at once, it found four. AccessBridge Edge. Notices you can hear, and trust. |
+
+## Edit notes
+Filled in during production. They record each retry, substitute and narration change, and the reason for it.
