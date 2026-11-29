@@ -1,0 +1,123 @@
+/*
+ * AccessBridge design tokens: the ONLY place for literal colours, sizes, spacing, radii and motion.
+ * Components and globals.css use var(--…) only (guard: scripts/ui-guards.mjs).
+ * Contrast (WCAG 2.2): text >= 4.5:1 (body text 16:1); status colours are always paired with an icon AND a word.
+ */
+:root {
+  /* Colour */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f6f6f6;
+  --text: #111111;
+  --text-2: #4a4a4a; /* 8.9:1 on white */
+  --line: #e5e5e5;
+  --line-strong: #8f8f8f; /* control borders: 3.3:1 (non-text UI) */
+  --primary: #000000;
+  --primary-text: #ffffff;
+  --focus: #b45309; /* focus ring, 3:1+ on white and on black buttons with the white gap */
+  --found: #14652e; /* green text, 7.1:1 */
+  --found-bg: #eaf5ec;
+  --check: #8a4b00; /* amber as text, 6.6:1 */
+  --check-bg: #fff4e0;
+  --missing: #b3261e; /* red, 6.5:1 */
+  --missing-bg: #fdecea;
+  --mark: #ffe58a;
+  --overlay: rgba(17, 17, 17, 0.45);
+
+  /* Type: 14, 16, 18, 22, 30, 44, 56 px at 100% text size. The text-size setting scales html font-size. */
+  --fs-1: 0.875rem;
+  --fs-2: 1rem;
+  --fs-3: 1.125rem;
+  --fs-4: 1.375rem;
+  --fs-5: 1.875rem;
+  --fs-6: 2.75rem;
+  --fs-7: 3.5rem;
+  --lh-body: 1.6;
+  --lh-tight: 1.2;
+  --fw-regular: 400;
+  --fw-bold: 700;
+
+  /* Space: 4, 8, 12, 16, 24, 32, 48, 64 */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+
+  /* Size */
+  --radius: 0.75rem; /* 12 */
+  --radius-pill: 999rem;
+  --hairline: 1px;
+  --focus-width: 3px;
+  --focus-offset: 2px;
+  --target: 3rem; /* 48 */
+  --target-lg: 3.5rem; /* 56 */
+  --chip-h: 2rem; /* 32 */
+  --control-h: 3.5rem; /* 56 */
+  --width-workspace: 47.5rem; /* 760 */
+  --width-landing: 70rem; /* 1120 */
+  --width-text: 42.5rem; /* 680 */
+  --textarea-h: 14rem;
+  --icon: 1.25rem;
+
+  /* Motion: one curve; everything off under reduced motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --t-hover: 120ms;
+  --t-press: 80ms;
+  --t-dialog: 180ms;
+  --t-disclosure: 200ms;
+  --rise: 0.5rem; /* 8 */
+  --press-scale: 0.98;
+}
+
+/* Text size setting scales the whole type and space scale. */
+html[data-text-size="large"] {
+  font-size: 118.75%;
+}
+html[data-text-size="xlarge"] {
+  font-size: 143.75%;
+}
+
+/* High contrast: black background, white text, yellow focus (re-checked by the axe guard). */
+html[data-contrast="high"] {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #111111;
+  --text: #ffffff;
+  --text-2: #f1f1f1;
+  --line: #ffffff;
+  --line-strong: #ffffff;
+  --primary: #ffe14d;
+  --primary-text: #000000;
+  --focus: #5ce1ff;
+  --found: #b8ffcb;
+  --found-bg: #002b10;
+  --check: #ffe0a3;
+  --check-bg: #3a2600;
+  --missing: #ffc7c7;
+  --missing-bg: #3d0000;
+  --mark: #ffe14d;
+  --overlay: rgba(0, 0, 0, 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-hover: 0ms;
+    --t-press: 0ms;
+    --t-dialog: 0ms;
+    --t-disclosure: 0ms;
+    --rise: 0rem;
+    --press-scale: 1;
+  }
+}
+html[data-motion="reduced"] {
+  --t-hover: 0ms;
+  --t-press: 0ms;
+  --t-dialog: 0ms;
+  --t-disclosure: 0ms;
+  --rise: 0rem;
+  --press-scale: 1;
+}

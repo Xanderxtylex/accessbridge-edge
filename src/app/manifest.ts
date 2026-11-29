@@ -5,13 +5,13 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "AccessBridge Edge",
     short_name: "AccessBridge",
     description:
-      "Turn notices (text, screenshots, photos, PDFs) into spoken, source-proven steps, on your own device whenever possible, including offline.",
+      "Turn flyers, screenshots, PDFs and messages into clear spoken steps, each linked to the exact words it came from. Works on your device, even offline.",
     id: "/",
-    start_url: "/",
+    start_url: "/app",
     scope: "/",
     display: "standalone",
-    background_color: "#f7f5ef",
-    theme_color: "#0b3d3a",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     lang: "en",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

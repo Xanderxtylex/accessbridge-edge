@@ -1,329 +1,377 @@
 "use client";
 
-import { type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from "react";
-import { describeOrigin } from "@/ai/types";
-import type { Origin } from "@/core/origin";
+import Link from "next/link";
+import { type Ref, useMemo, useState } from "react";
+import { buildIcs } from "@/core/ics";
+import type { DeviceMethod } from "@/core/sentence-prompt";
 import type { EvidenceStatus, VerifiedTask } from "@/core/schema";
-import type { AnalysisResult } from "@/workflow/analyse";
-import { TIER_TEXT } from "@/core/wording";
-import { Walkthrough } from "./Walkthrough";
+import type { AnalysisOk } from "@/workflow/analyse";
+import { C } from "../copy";
+import { Button, Chip, Disclosure, Status, type StatusKind } from "../_ui/ui";
+import { speak, stopSpeaking } from "./speech";
 
-type Ok = Extract<AnalysisResult, { ok: true }>;
+const KIND: Record<EvidenceStatus, StatusKind> = { supported: "found", needs_review: "check", unsupported: "missing" };
 
-const FLAG: Record<EvidenceStatus, { text: string; cls: string; icon: string }> = {
-  supported: { text: "No warnings", cls: "info", icon: "–" },
-  needs_review: { text: "Has warnings: review before relying on it", cls: "warn", icon: "!" },
-  unsupported: { text: "Source not located", cls: "bad", icon: "✕" },
-};
-
-export function StatusBadge({ status }: { status: EvidenceStatus }) {
-  const s = FLAG[status];
-  return (
-    <span className={`badge ${s.cls}`}>
-      <span aria-hidden="true">{s.icon}</span>
-      {s.text}
-    </span>
-  );
+function stepLine(t: VerifiedTask, n: number, total: number): string {
+  const parts = [C.results.stepOf(n, total), t.action];
+  if (t.dates.length) parts.push(C.results.deadline(t.dates.join(", ")));
+  if (t.amounts.length) parts.push(C.results.fee(t.amounts.join(", ")));
+  if (t.condition) parts.push(C.results.appliesIf(t.condition));
+  parts.push(C.results.status[t.evidence.status]);
+  return parts.join(", ");
 }
 
-/**
- * Three SEPARATE trust tiers (see src/core/wording.ts):
- * (a) source located, (b) machine-checked consistency of values, (c) the user's own confirmation.
- */
-export function Tiers({ task, confirmed }: { task: VerifiedTask; confirmed: boolean }) {
-  const t = task.tiers;
-  return (
-    <ul className="tiers" aria-label={`Trust checks for step ${task.order}`}>
-      <li>
-        <span className={`badge ${t.sourceLocated ? "info" : "bad"}`}>
-          <span aria-hidden="true">{t.sourceLocated ? "①" : "✕"}</span>Source located
-        </span>{" "}
-        {t.sourceLocated ? TIER_TEXT.sourceLocated.yes : TIER_TEXT.sourceLocated.no}
-        {t.quoteSupport === "weak" && (
-          <>
-            {" "}
-            <span className="badge warn">
-              <span aria-hidden="true">!</span>Quote may not support this step
-            </span>{" "}
-            {TIER_TEXT.quoteSupport.weak}
-          </>
-        )}
-      </li>
-      <li>
-        <span className={`badge ${t.consistency === "consistent" ? "info" : t.consistency === "inconsistent" ? "warn" : "info"}`}>
-          <span aria-hidden="true">②</span>Machine check of values
-        </span>{" "}
-        {TIER_TEXT.consistency[t.consistency]}
-      </li>
-      <li>
-        <span className={`badge ${confirmed ? "ok" : "warn"}`}>
-          <span aria-hidden="true">③</span>Your confirmation
-        </span>{" "}
-        {confirmed ? TIER_TEXT.user.yes : TIER_TEXT.user.no}
-      </li>
-    </ul>
-  );
-}
-
-const ORIGIN_SHORT: Record<Origin, string> = { on_device: "Produced on this device", in_cloud: "Produced in the cloud", sample: "Stored sample" };
-
-export function OriginBadge({ origin, model }: { origin: Origin | null; model?: string | null }) {
-  if (!origin) return null;
-  return <span className="badge info">{ORIGIN_SHORT[origin]}{model && origin !== "sample" ? ` (${model})` : ""}</span>;
-}
-
-export function Results({ result, ref, recheck }: { result: Ok; ref?: Ref<HTMLDivElement>; recheck?: ReactNode }) {
-  const { plan, notice, origin, latencyMs, originCounts, runs } = result;
-  const failedRuns = runs.filter((r) => r.error);
-  const checklist = useMemo(() => plan.tasks.filter((t) => t.evidence.status !== "unsupported"), [plan]);
+export function Results({
+  result,
+  ref,
+  sample,
+  busy,
+  online,
+  gaps,
+  onRecheck,
+  onFinishCloud,
+  onBasicRest,
+  onToast,
+  technical,
+}: {
+  result: AnalysisOk;
+  ref?: Ref<HTMLHeadingElement>;
+  sample: boolean;
+  busy: boolean;
+  online: boolean;
+  gaps: number;
+  onRecheck: () => void;
+  onFinishCloud: () => void;
+  onBasicRest: () => void;
+  onToast: (m: string) => void;
+  technical: { method: DeviceMethod; onMethod: (m: DeviceMethod) => void; browser: string | null };
+}) {
+  const { plan, notice } = result;
+  const steps = useMemo(() => plan.tasks.filter((t) => t.evidence.status !== "unsupported"), [plan]);
   const rejected = plan.tasks.filter((t) => t.evidence.status === "unsupported");
+  const found = steps.filter((t) => t.evidence.status === "supported").length;
+  const toCheck = steps.length - found;
   const [done, setDone] = useState<Set<string>>(new Set());
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
-  const originInfo = describeOrigin(origin, originCounts);
-  const bannerCls = plan.status === "checked" ? "ok" : plan.status === "needs_review" ? "warn" : "bad";
-  const bannerTitle =
-    plan.status === "checked"
-      ? "A source was found for every step. Your confirmation is still needed."
-      : plan.status === "needs_review"
-        ? "Some of this needs your review"
-        : "No reliable checklist could be made";
+  const [open, setOpen] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
 
-  const toggle = (id: string) =>
-    setDone((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  // "Also in your notice": sentences flagged by code (unturned + possible omissions), each listed once.
+  const also = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const s of [...(result.unturned ?? []).map((u) => u.sentence), ...plan.omissions.map((o) => o.sentence)]) {
+      if (seen.has(s) || steps.some((t) => t.evidence.quote.includes(s))) continue;
+      seen.add(s);
+      out.push(s);
+    }
+    return out;
+  }, [result.unturned, plan.omissions, steps]);
 
-  const active = plan.tasks.find((t) => t.id === activeId)?.evidence.span ?? null;
-  useEffect(() => {
-    noticeRef.current?.querySelector("mark")?.scrollIntoView({ block: "nearest" });
-  }, [activeId]);
+  const unknowns = [...plan.followUps.map((f) => f.question)];
+  const origins = steps.map((t) => t.origin);
+  const onDevice = origins.filter((o) => o === "on_device").length;
+  const inCloud = origins.filter((o) => o === "in_cloud").length;
+  const ics = useMemo(() => buildIcs(notice, steps), [notice, steps]);
+
+  const readAll = () => {
+    if (reading) {
+      stopSpeaking();
+      setReading(false);
+      return;
+    }
+    setReading(true);
+    speak([C.results.summary(steps.length, found, toCheck), ...steps.map((t, i) => stepLine(t, i + 1, steps.length))]);
+  };
+
+  const saveIcs = () => {
+    if (!ics.ics) return;
+    const url = URL.createObjectURL(new Blob([ics.ics], { type: "text/calendar" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "accessbridge-dates.ics";
+    a.click();
+    URL.revokeObjectURL(url);
+    onToast(C.results.calendarDone);
+  };
+
+  const active = plan.tasks.find((t) => t.id === open)?.evidence.span ?? null;
 
   return (
-    <section aria-labelledby="results-h">
-      <h2 id="results-h" ref={ref} tabIndex={-1}>2. Your checklist</h2>
-
-      <div className={`banner ${bannerCls}`} role="region" aria-label="Overall result">
-        <h3>{bannerTitle}</h3>
-        <p style={{ margin: 0 }}>{plan.statusReason}</p>
-      </div>
-
-      <div className="card" aria-labelledby="origin-h" role="region">
-        <h3 id="origin-h" style={{ marginTop: 0 }}>How this was produced</h3>
-        <p style={{ margin: 0 }}>
-          <strong>{originInfo.label}</strong>
-          {origin !== "sample" && <> · {latencyMs.toLocaleString()} ms</>}
+    <section aria-labelledby="results-h" className="section stack">
+      <div className="title-block">
+        <h2 id="results-h" ref={ref} tabIndex={-1}>
+          {C.results.heading}
+        </h2>
+        <p aria-live="polite">
+          {steps.length ? C.results.summary(steps.length, found, toCheck) : C.results.none}
+          {sample && <span className="muted"> · {C.workspace.sampleLabel}</span>}
         </p>
-        <p className="help" style={{ margin: "0.3rem 0 0" }}>{originInfo.privacy}</p>
-        {result.method === "sentence" ? (
-          <p className="help" style={{ margin: "0.3rem 0 0" }}>
-            Code picked {result.chunks.length} sentence(s) that may hold a step. The AI looked at each one on its own, and every step was then checked
-            against the whole notice.
-          </p>
-        ) : (
-          result.chunks.length > 1 && (
-            <p className="help" style={{ margin: "0.3rem 0 0" }}>
-              Your notice was analysed in {result.chunks.length} parts, one after another. Every step was then checked against the whole notice.
-            </p>
-          )
-        )}
-        {failedRuns.length > 0 && (
-          <p style={{ margin: "0.3rem 0 0" }}>
-            <strong>{failedRuns.length} part(s) could not be analysed</strong> ({[...new Set(failedRuns.map((r) => r.error!.message))].join(" ")}). Sentences in those parts are listed below as possibly left out.
+        {result.partial && (
+          <p className="muted small" role="status">
+            {C.results.partial(result.partial.done, result.partial.total)}
           </p>
         )}
+        {result.cancelled && <p className="muted small">{C.results.cancelled}</p>}
+        {!steps.length && <p className="muted small">{C.results.noneHelp}</p>}
       </div>
+
+      {steps.length > 0 && !result.partial && (
+        <div className="row">
+          <Button variant="primary" onClick={readAll}>
+            {reading ? C.results.stopAll : C.results.readAll}
+          </Button>
+          {ics.events > 0 && (
+            <Button variant="secondary" onClick={saveIcs}>
+              {C.results.calendar}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {result.stalled && (
+        <div className="note note-check stack-sm" role="region" aria-label={C.results.stalled}>
+          <p>{C.results.stalled}</p>
+          <div className="row">
+            <Button variant="secondary" onClick={onFinishCloud} disabled={busy || !online}>
+              {C.results.finishCloud}
+            </Button>
+            <Button variant="quiet" onClick={onBasicRest}>
+              {C.results.finishBasic}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {plan.injection.length > 0 && (
-        <div className="banner bad" role="region" aria-label="Warning: text addressed to an AI">
-          <h3>This notice contains text that tries to instruct an AI</h3>
-          <p>It was ignored and no step was accepted from it:</p>
-          <ul>
-            {plan.injection.map((f, i) => (
-              <li key={i}>“{f.sentence}”</li>
-            ))}
-          </ul>
+        <div className="note note-missing" role="region" aria-label={C.results.injectionTitle}>
+          <p>
+            <strong>{C.results.injectionTitle}.</strong> {C.results.injection}
+          </p>
         </div>
       )}
-
       {plan.conflicts.length > 0 && (
-        <div className="banner warn" role="region" aria-label="Conflicting information">
-          <h3>The notice contradicts itself</h3>
+        <div className="note note-check stack-sm" role="region" aria-label={C.results.conflictsTitle}>
+          <h3>{C.results.conflictsTitle}</h3>
+          {plan.conflicts.map((c, i) => (
+            <p key={i}>{c.message}</p>
+          ))}
+        </div>
+      )}
+
+      {steps.length > 0 && (
+        <ol className="steps" aria-label={C.results.heading}>
+          {steps.map((t, i) => (
+            <Step
+              key={t.id}
+              task={t}
+              n={i + 1}
+              total={steps.length}
+              done={done.has(t.id)}
+              open={open === t.id}
+              onToggle={() =>
+                setDone((p) => {
+                  const next = new Set(p);
+                  if (next.has(t.id)) next.delete(t.id);
+                  else next.add(t.id);
+                  return next;
+                })
+              }
+              onShow={() => setOpen((o) => (o === t.id ? null : t.id))}
+            />
+          ))}
+        </ol>
+      )}
+
+      {unknowns.length > 0 && (
+        <div className="stack-sm">
+          <h3>{C.results.unknownsTitle}</h3>
           <ul>
-            {plan.conflicts.map((c, i) => (
-              <li key={i}>{c.message}</li>
+            {unknowns.map((q, i) => (
+              <li key={i}>{q}</li>
             ))}
           </ul>
         </div>
       )}
 
-      {plan.omissions.length > 0 && (
-        <div className="banner warn" role="region" aria-label="Possibly missing steps">
-          <h3>These sentences may have been left out of the checklist</h3>
-          <ul>
-            {plan.omissions.map((o, i) => (
-              <li key={i}>
-                “{o.sentence}” — {o.message}
-              </li>
-            ))}
-          </ul>
+      {gaps > 0 && online && !sample && (
+        <div className="stack-sm">
+          <Button variant="secondary" onClick={onRecheck} disabled={busy}>
+            {C.results.recheck(gaps)}
+          </Button>
+          <p className="muted small">{C.results.recheckHelp}</p>
         </div>
       )}
 
-      {result.unturned && result.unturned.length > 0 && (
-        <div className="banner warn" role="region" aria-label="Sentences not turned into steps">
-          <h3>Sentences not turned into steps</h3>
-          <p style={{ marginTop: 0 }}>Code flagged these sentences as possibly important, but no checked step came from them. Read them yourself.</p>
+      {also.length > 0 && (
+        <Disclosure summary={`${C.results.alsoTitle} (${also.length})`}>
+          <p className="muted small">{C.results.alsoHelp}</p>
           <ul>
-            {result.unturned.map((u, i) => (
-              <li key={i}>
-                “{u.sentence}” — {u.message}
-              </li>
+            {also.map((s, i) => (
+              <li key={i}>“{s}”</li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {recheck}
-
-      {plan.followUps.length > 0 && (
-        <div className="banner info" role="region" aria-label="Questions to follow up">
-          <h3>Questions to follow up</h3>
-          <ul>
-            {plan.followUps.map((f, i) => (
-              <li key={i}>
-                {f.question} <span className="help" style={{ color: "inherit" }}>({f.source === "verifier" ? "found by the checker" : "raised by the AI"})</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {plan.otherQuestions.length > 0 && (
-        <details className="card">
-          <summary>Other questions the AI raised ({plan.otherQuestions.length}), which do not seem to affect any step</summary>
-          <ul>
-            {plan.otherQuestions.map((f, i) => (
-              <li key={i}>{f.question}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      {checklist.length > 0 && (
-        <>
-          <div className="card">
-            <h3 id="progress-h" style={{ marginTop: 0 }}>Your progress</h3>
-            <p role="status" aria-live="polite" style={{ margin: 0 }}>
-              {done.size} of {checklist.length} steps confirmed by you
-            </p>
-            <progress className="meter" aria-labelledby="progress-h" max={checklist.length} value={done.size} />
-            <p className="help" style={{ marginBottom: 0 }}>
-              Ticking a step records that you checked it. Nothing is submitted anywhere and your progress is not saved when you close this page.
-            </p>
-          </div>
-
-          <Walkthrough tasks={checklist} done={done} onToggle={toggle} onShow={setActiveId} />
-
-          <h3 id="list-h">All steps, in order</h3>
-          <ol className="steps" aria-labelledby="list-h">
-            {checklist.map((t) => (
-              <StepItem key={t.id} task={t} done={done.has(t.id)} onToggle={() => toggle(t.id)} onShow={() => setActiveId(t.id)} />
-            ))}
-          </ol>
-        </>
+        </Disclosure>
       )}
 
       {rejected.length > 0 && (
-        <>
-          <h3>Not part of your checklist</h3>
-          <p className="help">The AI proposed these, but they could not be matched to your notice, so they are not shown as steps.</p>
+        <Disclosure summary={`${C.results.notStepsTitle} (${rejected.length})`}>
+          <p className="muted small">{C.results.notSteps}</p>
           <ul>
             {rejected.map((t) => (
-              <li key={t.id}>
-                <strong>{t.action}</strong> <StatusBadge status="unsupported" />
-                <ul>
-                  {t.evidence.issues.map((i, k) => (
-                    <li key={k}>{i.message}</li>
-                  ))}
-                </ul>
-              </li>
+              <li key={t.id}>{t.action}</li>
             ))}
           </ul>
-        </>
+        </Disclosure>
       )}
 
-      <h3 id="notice-copy-h">Your notice{active ? " (selected evidence highlighted)" : ""}</h3>
-      <div ref={noticeRef} className="notice-view" tabIndex={0} role="region" aria-labelledby="notice-copy-h">
-        {active ? (
-          <>
-            {notice.slice(0, active.start)}
-            <mark>{notice.slice(active.start, active.end)}</mark>
-            {notice.slice(active.end)}
-          </>
-        ) : (
-          notice
-        )}
-      </div>
+      <Disclosure summary={C.results.noticeTitle} open={!!active}>
+        <div className="notice-view" tabIndex={0} role="region" aria-label={C.results.noticeTitle}>
+          {active ? (
+            <>
+              {notice.slice(0, active.start)}
+              <mark>{notice.slice(active.start, active.end)}</mark>
+              {notice.slice(active.end)}
+            </>
+          ) : (
+            notice
+          )}
+        </div>
+      </Disclosure>
+
+      <p className="muted small">
+        {C.results.trust} <Link href="/how-we-check">{C.common.howWeCheck}</Link>
+      </p>
+
+      <Disclosure summary={C.common.techDetails}>
+        <dl className="stack-sm small">
+          <div>
+            <dt>
+              <strong>{C.tech.where}</strong>
+            </dt>
+            <dd>
+              {sample
+                ? C.workspace.sampleLabel
+                : onDevice && inCloud
+                  ? C.results.mixed(onDevice, inCloud)
+                  : inCloud
+                    ? "Google Gemini in the cloud, through Firebase AI Logic"
+                    : "Chrome's built-in model on this device, through Firebase AI Logic"}
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <strong>{C.tech.model}</strong>
+            </dt>
+            <dd>{[...new Set(steps.map((t) => t.model).filter(Boolean))].join(", ") || "—"}</dd>
+          </div>
+          <div>
+            <dt>
+              <strong>{C.tech.method}</strong>
+            </dt>
+            <dd>
+              {C.tech.methodNames[result.method]} · {C.tech.sentences}: {result.chunks.length} · {C.tech.time}: {result.latencyMs.toLocaleString()} ms
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <label htmlFor="device-method">
+                <strong>{C.tech.deviceMethod}</strong>
+              </label>
+            </dt>
+            <dd>
+              <select id="device-method" value={technical.method} onChange={(e) => technical.onMethod(e.target.value as DeviceMethod)}>
+                <option value="sentence">{C.tech.methodNames.sentence}</option>
+                <option value="chunk">{C.tech.methodNames.chunk}</option>
+              </select>
+            </dd>
+          </div>
+          {technical.browser && (
+            <div>
+              <dt>
+                <strong>{C.tech.browser}</strong>
+              </dt>
+              <dd>{technical.browser}</dd>
+            </div>
+          )}
+          <div>
+            <dt>
+              <strong>{C.tech.policy}</strong>
+            </dt>
+            <dd>{plan.policyVersion}</dd>
+          </div>
+          <div>
+            <dt>
+              <strong>{C.tech.issues}</strong>
+            </dt>
+            <dd>
+              {plan.tasks
+                .filter((t) => t.evidence.issues.length)
+                .map((t) => `${t.id}: ${t.evidence.issues.map((x) => x.code).join(", ")}`)
+                .join(" · ") || "—"}
+            </dd>
+          </div>
+        </dl>
+      </Disclosure>
     </section>
   );
 }
 
-function StepItem({ task, done, onToggle, onShow }: { task: VerifiedTask; done: boolean; onToggle: () => void; onShow: () => void }) {
-  const idBase = `step-${task.id}`;
+function Step({
+  task,
+  n,
+  total,
+  done,
+  open,
+  onToggle,
+  onShow,
+}: {
+  task: VerifiedTask;
+  n: number;
+  total: number;
+  done: boolean;
+  open: boolean;
+  onToggle: () => void;
+  onShow: () => void;
+}) {
+  const warnings = task.evidence.issues.filter((i) => i.severity !== "info" || i.code === "DATE_RELATIVE" || i.code === "RELATIVE_TO_EVENT");
   return (
-    <li className={done ? "done" : undefined}>
-      <div className="field-row">
-        <input id={`${idBase}-cb`} type="checkbox" checked={done} onChange={onToggle} aria-describedby={`${idBase}-meta`} />
-        <label htmlFor={`${idBase}-cb`} className="step-title">
-          <span className="sr-only">Step {task.order}: </span>
+    <li className="card step stack-sm" data-done={done}>
+      <div className="step-head">
+        <span className="step-num" aria-hidden="true">
+          {n}
+        </span>
+        <h3 className="step-action">
+          <span className="sr-only">{C.results.stepOf(n, total)}, </span>
           {task.action}
-        </label>
+        </h3>
       </div>
-      <p id={`${idBase}-meta`} style={{ margin: "0.3rem 0 0 2.1rem" }}>
-        <StatusBadge status={task.evidence.status} /> <span className="badge info">{task.mandatory ? "Required" : "Optional or conditional"}</span>{" "}
-        <OriginBadge origin={task.origin} model={task.model} />
-      </p>
-      <div style={{ marginLeft: "2.1rem" }}>
-        <Tiers task={task} confirmed={done} />
-        {task.condition && <p style={{ margin: "0.4rem 0" }}><strong>Applies if:</strong> {task.condition}</p>}
-        {(task.dates.length > 0 || task.amounts.length > 0) && (
-          <p style={{ margin: "0.4rem 0" }}>
-            {task.dates.length > 0 && <><strong>Date:</strong> {task.dates.join(", ")}. </>}
-            {task.amounts.length > 0 && <><strong>Amount:</strong> {task.amounts.join(", ")}.</>}
-          </p>
+      <div className="step-body stack-sm">
+        {(task.dates.length > 0 || task.amounts.length > 0 || task.condition || task.origin) && (
+          <div className="chips">
+            {task.dates.length > 0 && <Chip>{C.results.deadline(task.dates.join(", "))}</Chip>}
+            {task.amounts.length > 0 && <Chip>{C.results.fee(task.amounts.join(", "))}</Chip>}
+            {task.condition && <Chip>{C.results.appliesIf(task.condition)}</Chip>}
+            {task.origin && <Chip>{C.results.origin[task.origin]}</Chip>}
+          </div>
         )}
-        <details>
-          <summary>Evidence from your notice</summary>
-          <blockquote className="evidence">{task.evidence.quote}</blockquote>
-          {task.explanation && <p>{task.explanation}</p>}
-          {task.evidence.issues.some((i) => i.severity !== "info") && (
-            <>
-              <p style={{ marginBottom: 0 }}><strong>Warnings:</strong></p>
-              <ul>
-                {task.evidence.issues.filter((i) => i.severity !== "info").map((i, k) => (
-                  <li key={k}>{i.message}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          {task.evidence.issues.some((i) => i.severity === "info") && (
-            <>
-              <p style={{ marginBottom: 0 }}><strong>Note:</strong></p>
-              <ul>
-                {task.evidence.issues.filter((i) => i.severity === "info").map((i, k) => (
-                  <li key={k}>{i.message}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          <button type="button" className="btn secondary" onClick={onShow}>
-            Highlight in notice
-          </button>
-        </details>
+        <p>
+          <Status kind={KIND[task.evidence.status]}>{C.results.status[task.evidence.status]}</Status>
+        </p>
+        {warnings.map((w, i) => (
+          <p key={i} className="muted">
+            {w.message}
+          </p>
+        ))}
+        {open && <blockquote className="quote">{task.evidence.quote}</blockquote>}
+        <div className="row">
+          <Button variant="quiet" onClick={onShow} aria-expanded={open}>
+            {open ? C.results.hideWhere : C.results.showWhere}
+          </Button>
+          <label className="check">
+            <input type="checkbox" checked={done} onChange={onToggle} />
+            {C.results.done}
+          </label>
+        </div>
       </div>
     </li>
   );

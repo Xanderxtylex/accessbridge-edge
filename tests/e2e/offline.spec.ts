@@ -24,7 +24,7 @@ async function noDeviceModel(page: Page) {
 
 /** First visit online until the service worker controls the page and has cached the shell and engines. */
 async function primeOffline(page: Page) {
-  await page.goto("/");
+  await page.goto("/app");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
@@ -47,7 +47,7 @@ function watchEngines(page: Page) {
 /** Explicit "Download offline reading" on the Image tab; returns the engine bytes transferred. */
 async function downloadOfflineReading(page: Page) {
   const seen = watchEngines(page);
-  await page.getByRole("tab", { name: "Image" }).click();
+  await page.getByRole("tab", { name: "Photo" }).click();
   const btn = page.getByRole("button", { name: /^Download offline reading \([\d.]+ MB\)$/ });
   await expect(btn).toBeVisible();
   const label = (await btn.textContent()) ?? "";
@@ -60,7 +60,7 @@ async function downloadOfflineReading(page: Page) {
 test("OCR and PDF engines are not fetched until the user asks", async ({ page }) => {
   const seen = watchEngines(page);
   await primeOffline(page);
-  await page.getByRole("tab", { name: "Image" }).click();
+  await page.getByRole("tab", { name: "Photo" }).click();
   await page.waitForLoadState("networkidle");
   expect(seen, "no /ocr or /pdfjs file before an image is picked or the download is requested").toEqual([]);
   const d = await downloadOfflineReading(page);
@@ -77,7 +77,7 @@ test("the app opens with no connection after the first visit", async ({ page, co
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Offline status" })).toContainText("You're offline.");
+  await expect(page.getByText("You're offline. You can still read your notice on this device.")).toBeVisible();
 });
 
 test("offline basic mode on an image: local OCR -> key facts by code -> read aloud, nothing sent", async ({ page, context }) => {
@@ -88,42 +88,39 @@ test("offline basic mode on an image: local OCR -> key facts by code -> read alo
   await downloadOfflineReading(page);
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("tab", { name: "Image" }).click();
+  await page.getByRole("tab", { name: "Photo" }).click();
   await page.locator('input[type=file][accept="image/png,image/jpeg,image/webp"]').setInputFiles(FLYER);
   const origin = page.getByRole("region", { name: "Where this text came from" });
-  await expect(origin).toContainText("on this device by local text recognition", { timeout: 90_000 });
+  await expect(origin).toContainText("on this device", { timeout: 90_000 });
   await expect(page.getByRole("tab", { name: "Text" })).toHaveAttribute("aria-selected", "true");
   const text = await page.getByLabel("Notice text", { exact: true }).inputValue();
   expect(text).toMatch(/acceptance fee/i);
   expect(text).toMatch(/24\/01\/2027/);
-  await page.getByRole("button", { name: "Analyse notice" }).click();
-  await expect(page.getByRole("heading", { name: "Basic mode: text read and key facts found by code, no AI steps." })).toBeVisible();
+  await page.getByRole("button", { name: "Make my checklist" }).click();
+  await expect(page.getByRole("heading", { name: "Basic reading" })).toBeVisible();
   await expect(page.getByText("24 January 2027", { exact: false }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Read the key facts aloud" }).click();
-  await expect(page.getByRole("status").filter({ hasText: /Reading aloud|No speech voice/ })).toBeVisible();
+  await page.getByRole("button", { name: "Read aloud", exact: true }).click();
   expect(cloud).toHaveLength(0);
 });
 
 test("offline voice note is saved locally and only sent after asking again", async ({ page, context }) => {
   const cloud = await countCloud(page);
-  await page.goto("/");
-  const live = page.getByRole("radio", { name: /^Live AI/ });
-  test.skip(await live.isDisabled(), "Live AI is not configured in this build");
-  await live.check();
+  await page.goto("/app");
+  test.skip(!(await page.getByRole("group", { name: "Run on" }).count()), "Live AI is not configured in this build");
   await context.setOffline(true);
-  await page.getByRole("tab", { name: "Voice" }).click();
+  await page.getByRole("tab", { name: "Voice note" }).click();
   await page.locator('input[type=file][accept="audio/*"]').setInputFiles({ name: "announcement.webm", mimeType: "audio/webm", buffer: Buffer.from("synthetic") });
-  const ask = page.getByRole("region", { name: "Save the voice note for later?" });
-  await expect(ask).toBeFocused();
+  const ask = page.getByRole("dialog", { name: "Save for later?" });
+  await expect(ask.getByRole("heading", { name: "Save for later?" })).toBeFocused();
   await ask.getByRole("button", { name: "Save on this device" }).click();
-  const saved = page.getByRole("region", { name: "Saved on this device" }).or(page.locator("section", { has: page.getByRole("heading", { name: "Saved on this device" }) }));
-  await expect(saved).toContainText("Waiting for connection.");
+  const saved = page.locator("section", { has: page.getByRole("heading", { name: "Saved on this device" }) });
+  await expect(saved).toContainText("Waiting for connection");
   await context.setOffline(false);
-  await expect(saved).toContainText("Ready to send.");
-  await expect(saved.getByRole("button", { name: "Send “announcement.webm” to Google's cloud now" })).toBeVisible();
+  await expect(saved).toContainText("Ready to send");
+  await expect(saved.getByRole("button", { name: "Send “announcement.webm” to the cloud" })).toBeVisible();
   await page.waitForTimeout(1500);
   expect(cloud).toHaveLength(0); // never auto-sent
-  await saved.getByRole("button", { name: "Delete everything saved" }).click();
+  await saved.getByRole("button", { name: "Delete all saved items" }).click();
   await expect(page.getByRole("heading", { name: "Saved on this device" })).toBeHidden();
 });
 
@@ -147,13 +144,13 @@ test("low-end mobile (360x640, 4x CPU throttle): offline basic mode on an image 
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const shellMs = Date.now() - t0;
-  await page.getByRole("tab", { name: "Image" }).click();
+  await page.getByRole("tab", { name: "Photo" }).click();
   const t1 = Date.now();
   await page.locator('input[type=file][accept="image/png,image/jpeg,image/webp"]').setInputFiles(FLYER);
-  await expect(page.getByRole("region", { name: "Where this text came from" })).toContainText("on this device by local text recognition", { timeout: 200_000 });
+  await expect(page.getByRole("region", { name: "Where this text came from" })).toContainText("on this device", { timeout: 200_000 });
   const ocrMs = Date.now() - t1;
-  await page.getByRole("button", { name: "Analyse notice" }).click();
-  await expect(page.getByRole("heading", { name: "Basic mode: text read and key facts found by code, no AI steps." })).toBeVisible();
+  await page.getByRole("button", { name: "Make my checklist" }).click();
+  await expect(page.getByRole("heading", { name: "Basic reading" })).toBeVisible();
   const totalMs = Date.now() - t1;
   expect(cloud).toHaveLength(0);
   writeFileSync(

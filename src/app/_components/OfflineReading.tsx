@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { downloadOfflineReading, offlineReadingCached, offlineReadingSize } from "@/ai/ocr";
+import { C } from "../copy";
+import { Button } from "../_ui/ui";
 
 const mb = (b: number) => `${(b / 1_000_000).toFixed(1)} MB`;
 
-/** Explicit, user-started download of the local OCR and PDF engines, with the size stated first. */
+/** Explicit, user-started download of the local OCR and PDF engines, with the measured size stated first. */
 export function OfflineReading() {
   const [size, setSize] = useState<number | null>(null);
   const [state, setState] = useState<"idle" | "downloading" | "ready" | "failed">("idle");
@@ -19,34 +21,32 @@ export function OfflineReading() {
     };
   }, []);
 
-  const go = async () => {
-    setState("downloading");
-    try {
-      await downloadOfflineReading();
-      setState("ready");
-    } catch {
-      setState("failed");
-    }
-  };
-
+  if (state === "ready")
+    return (
+      <p role="status" className="muted small">
+        {C.workspace.offlineReadingReady}
+      </p>
+    );
   return (
-    <div className="field-row" style={{ marginTop: "0.6rem" }}>
-      {state === "ready" ? (
-        <p role="status" className="help" style={{ margin: 0 }}>
-          Offline reading is ready: images and PDFs can be read on this device with no connection.
-        </p>
-      ) : (
-        <>
-          <button type="button" className="btn secondary" onClick={go} disabled={state === "downloading"}>
-            {state === "downloading" ? "Downloading offline reading…" : `Download offline reading${size ? ` (${mb(size)})` : ""}`}
-          </button>
-          <span className="help" role="status">
-            {state === "failed"
-              ? " The download did not finish. Check your connection and try again."
-              : " Optional. Lets this device read images and PDFs with no connection. Otherwise the reader downloads the first time you use it."}
-          </span>
-        </>
-      )}
+    <div className="stack-sm">
+      <Button
+        variant="quiet"
+        disabled={state === "downloading"}
+        onClick={async () => {
+          setState("downloading");
+          try {
+            await downloadOfflineReading();
+            setState("ready");
+          } catch {
+            setState("failed");
+          }
+        }}
+      >
+        {C.workspace.offlineReading(size ? mb(size) : null)}
+      </Button>
+      <p role="status" className="muted small">
+        {state === "failed" ? C.workspace.offlineReadingFailed : C.workspace.offlineReadingHelp}
+      </p>
     </div>
   );
 }

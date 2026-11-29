@@ -53,7 +53,7 @@ export function route(r: RouteInput): Route {
 
   if (r.processing === "device") {
     if (!usable)
-      return { kind: "blocked", reason: "Not supported on this device: Chrome's on-device model is not available here. Choose Auto or Cloud to continue." };
+      return { kind: "blocked", reason: "Not supported on this device: Chrome's on-device model is not available here. Choose Automatic or Cloud to continue." };
     if (!r.online && r.device !== "available")
       return { kind: "blocked", reason: "The on-device model still needs to download, and you appear to be offline." };
     return { kind: "run", sdkMode: "only_on_device", chunked: true, reason: "You chose on-device processing.", disclosure: "stays_on_device" };
@@ -119,7 +119,7 @@ export type MediaRoute =
 export function routeMedia(r: MediaRouteInput): MediaRoute {
   if (r.media === "audio") {
     if (r.processing === "device")
-      return { kind: "blocked", reason: "Not supported on this device: voice notes can only be transcribed in the cloud. Choose Auto or Cloud to continue." };
+      return { kind: "blocked", reason: "Not supported on this device: voice notes can only be transcribed in the cloud. Choose Automatic or Cloud to continue." };
     if (!r.online) return { kind: "queue", reason: "You're offline. Voice notes need the cloud to be transcribed. You can save it on this device and send it later." };
     return r.processing === "cloud" || r.cloudConsent
       ? { kind: "cloud", sdkMode: "only_in_cloud", reason: "Voice notes are transcribed in the cloud." }

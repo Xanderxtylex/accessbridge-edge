@@ -23,7 +23,7 @@ export async function noDeviceModel(page: Page) {
 /** delayMs: per prompt, so the loading state can be captured. */
 export async function fakeDeviceModel(page: Page, delayMs = 0) {
   await page.addInitScript(
-    ({ delayMs, PAY, UPLOAD, BRING }) => {
+    ({ delayMs, PAY, UPLOAD }) => {
       const wait = () => new Promise((r) => setTimeout(r, delayMs));
       (window as unknown as { LanguageModel: unknown }).LanguageModel = {
         availability: async () => "available",
@@ -51,7 +51,7 @@ export async function fakeDeviceModel(page: Page, delayMs = 0) {
         }),
       };
     },
-    { delayMs, PAY, UPLOAD, BRING },
+    { delayMs, PAY, UPLOAD },
   );
 }
 

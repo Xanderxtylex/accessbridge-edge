@@ -4,11 +4,11 @@
  * - POST /share-target (Android share sheet): the shared file/text is kept in a local cache for the page to pick up.
  *   Nothing is uploaded anywhere.
  */
-const VERSION = "ab-edge-v2";
+const VERSION = "ab-edge-v3";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const SHARED = "ab-edge-shared";
-const PRECACHE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
+const PRECACHE = ["/", "/app", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -48,11 +48,17 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(SHELL).then((c) => c.put("/", copy));
+            // Cached under its own path ("/" landing, "/app" workspace, "/how-we-check").
+            caches.open(SHELL).then((c) => c.put(url.pathname, copy));
           }
           return res;
         })
-        .catch(() => caches.match("/", { cacheName: SHELL }).then((r) => r || Response.error())),
+        .catch(() =>
+          caches
+            .match(url.pathname, { cacheName: SHELL })
+            .then((r) => r || caches.match("/app", { cacheName: SHELL }))
+            .then((r) => r || Response.error()),
+        ),
     );
     return;
   }
@@ -88,5 +94,5 @@ async function receiveShare(req) {
   } catch {
     /* the page shows that nothing was received */
   }
-  return Response.redirect("/?shared=1", 303);
+  return Response.redirect("/app?shared=1", 303);
 }

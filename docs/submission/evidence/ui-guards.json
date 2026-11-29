@@ -1,0 +1,10 @@
+{
+  "injectedViolationsCaught": {
+    "banned": 1,
+    "sideways": 1,
+    "primary": 1,
+    "targets": 1,
+    "axe": 1,
+    "motion": 1
+  }
+}

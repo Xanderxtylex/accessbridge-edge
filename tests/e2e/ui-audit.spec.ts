@@ -21,7 +21,7 @@ const UI =
   PHASE === "after"
     ? {
         path: "/app",
-        live: async (_p: Page) => {},
+        live: async () => {},
         processing: (p: Page, name: "auto" | "device" | "cloud") =>
           p.getByRole("radio", { name: { auto: /^Automatic/, device: /^This device only/, cloud: /^Cloud/ }[name] }).check(),
         notice: (p: Page) => p.getByLabel("Notice text", { exact: true }),
