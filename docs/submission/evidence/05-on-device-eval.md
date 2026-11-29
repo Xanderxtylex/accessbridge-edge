@@ -64,3 +64,16 @@
 - **Data:** 4 synthetic notices, labelled by the implementer. This is not a real-notice corpus and not a user study.
 - **Recall ceiling:** recall counts span overlap with accepted steps. In sentence mode, the code-chosen quote is the whole sentence, so whenever the model says "step" its quote is in the notice. Recall therefore depends on the model's yes/no judgement and on the checks, not on quoting.
 - **Hardware:** one PC, Chrome 157. Latency on other hardware will differ.
+
+## Batching experiment, 3 sentences per prompt (Sun 29 Nov 2026): NOT measured, NOT adopted
+- **Built** at `4b095ae`:
+  - The `batch` method: numbered sentences in one prompt, a `{results:[{n, isStep, actions}]}` schema, and a missing answer counted as a failed sentence, never a silent drop.
+  - Unit-tested in `tests/unit/sentences.test.ts`.
+- **Planned:** 4 notices × {1, 3} sentences per prompt, each run in its own browser launch from an isolated git worktree, with nothing else running.
+- **What happened** (04:04–11:20 WAT):
+  - Run 1 (registration, 1 sentence per prompt) failed an assertion in the eval spec.
+  - Run 2 (registration, batch of 3) could not launch the test-profile browser (180 s launch timeout).
+  - Run 3 (hostel, 1 sentence per prompt) printed nothing for about 7 hours and was stopped at 11:23 WAT.
+  - **No rows were recorded**, so there is **no measurement**.
+- **Decision:** batching is **not adopted**. The default stays at one sentence per prompt, as measured on 28 Nov (above). The method stays in the code and in `/dev/eval` (`auto-batch3`) for a later clean run.
+- These failures are part of the open on-device reliability issue in this automated profile (evidence register R22).
