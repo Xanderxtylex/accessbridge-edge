@@ -337,6 +337,17 @@ export function AccessBridgeApp() {
     }
   };
 
+  /** Judge story: a synthetic flyer image goes through exactly the same image path as a user's photo. */
+  const tryFlyer = async () => {
+    try {
+      const blob = await (await fetch("/samples/lagoon-city-registration-flyer.png")).blob();
+      setTab("image");
+      await onFile("image", blob, "sample WhatsApp flyer (synthetic)");
+    } catch {
+      announce("The sample flyer could not be loaded.");
+    }
+  };
+
   const onFile = async (kind: "image" | "pdf" | "audio", file: Blob, name: string) => {
     setResult(null);
     setBasic(null);
@@ -532,6 +543,12 @@ export function AccessBridgeApp() {
 
       <section aria-labelledby="notice-h" className="card">
         <h2 id="notice-h" style={{ marginTop: 0 }}>1. Your notice</h2>
+        <div className="toolbar" style={{ marginBottom: "0.8rem" }}>
+          <button type="button" className="btn secondary" onClick={tryFlyer} disabled={busy}>
+            Try a sample WhatsApp flyer
+          </button>
+          <span className="help"> A synthetic flyer image (Lagoon City University is fictional), read the same way as your own photo.</span>
+        </div>
         <fieldset>
           <legend>How should this notice be analysed?</legend>
           <div className="field-row">
@@ -572,8 +589,8 @@ export function AccessBridgeApp() {
               <label htmlFor="proc-cloud">Cloud only (your notice text is sent to Google)</label>
             </div>
             {processing !== "cloud" && (
-              <div className="field-row">
-                <label htmlFor="device-method">On-device method: </label>
+              <div className="field-row stack">
+                <label htmlFor="device-method">On-device method</label>
                 <select id="device-method" value={deviceMethod} onChange={(e) => setDeviceMethod(e.target.value as "sentence" | "chunk")}>
                   <option value="sentence">Sentence by sentence</option>
                   <option value="chunk">In parts</option>

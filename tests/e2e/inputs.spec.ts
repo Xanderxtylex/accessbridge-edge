@@ -99,3 +99,23 @@ test("voice note: asks before sending to the cloud; Cancel sends nothing", async
   await expect(ask).toBeHidden();
   expect(hits).toHaveLength(0);
 });
+
+test("judge story: 'Try a sample WhatsApp flyer' (keyboard) -> flyer read on this device -> facts; platform matrix is honest; axe clean", async ({ page }) => {
+  test.setTimeout(120_000);
+  const hits = await setup(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("From information to independence");
+  await expect(page.getByRole("list", { name: "How it works" }).getByRole("listitem")).toHaveCount(3);
+  const matrix = page.getByRole("region", { name: "Where it runs" }).or(page.locator("section", { has: page.getByRole("heading", { name: "Where it runs" }) }));
+  await expect(matrix.getByRole("listitem").filter({ hasText: "Android app" })).toContainText("In development");
+  await expect(matrix.getByRole("listitem").filter({ hasText: "Chrome on a computer" })).toContainText("Available now");
+  await page.getByRole("button", { name: "Try a sample WhatsApp flyer" }).focus();
+  await page.keyboard.press("Enter");
+  const origin = page.getByRole("region", { name: "Where this text came from" });
+  await expect(origin).toBeFocused({ timeout: 90_000 });
+  await expect(origin).toContainText("on this device by local text recognition");
+  expect(await page.getByLabel("Notice text", { exact: true }).inputValue()).toMatch(/acceptance fee/i);
+  await page.getByRole("button", { name: "Basic mode (no AI)" }).click();
+  await expect(page.getByRole("heading", { name: "Basic mode: text read and key facts found by code, no AI steps." })).toBeVisible();
+  await axe(page);
+  expect(hits).toHaveLength(0);
+});

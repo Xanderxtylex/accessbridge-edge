@@ -196,3 +196,42 @@ ul.tiers li { margin: 0.35rem 0; max-width: none; }
 .facts { list-style: none; padding: 0; }
 .facts > li { border: 2px solid var(--line); border-radius: var(--radius); padding: 0.75rem 1rem; margin: 0.75rem 0; background: var(--panel); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+/* Phase 3: hero and platform matrix */
+.hero .eyebrow {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.hero .lede {
+  font-size: 1.15em;
+  max-width: 46rem;
+}
+.hero .how {
+  list-style: decimal;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  padding-left: 1.4rem;
+  max-width: 60rem;
+}
+.platforms {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+.platform {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.9rem;
+}
+.platform h3 { margin: 0 0 0.3rem; font-size: 1.05em; }
+.platform .status { margin: 0 0 0.4rem; }
+.platform dt { font-weight: 700; margin-top: 0.3rem; }
+.platform dd { margin: 0; }
+
+.field-row.stack { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.field-row.stack select { max-width: 100%; }
