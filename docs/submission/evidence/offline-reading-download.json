@@ -1,16 +1,16 @@
 {
-  "measuredAt": "2026-11-29T18:06:58.059Z",
+  "measuredAt": "2026-11-29T18:15:10.871Z",
   "browser": "mobile",
   "buttonLabel": "Download offline reading (8.2 MB)",
   "engineBytes": 8241862,
   "files": [
     {
-      "url": "/ocr/worker.min.js",
-      "bytes": 111307
-    },
-    {
       "url": "/pdfjs/pdf.worker.min.mjs",
       "bytes": 1271915
+    },
+    {
+      "url": "/ocr/worker.min.js",
+      "bytes": 111307
     },
     {
       "url": "/ocr/core/tesseract-core-relaxedsimd-lstm.wasm.js",
