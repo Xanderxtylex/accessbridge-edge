@@ -56,7 +56,7 @@ export default function Landing() {
           </section>
 
           <section className="section">
-            <ul className="three">
+            <ul className="three two">
               <li className="stack-sm">
                 <h2>{C.landing.privateTitle}</h2>
                 <p className="muted">{C.landing.private}</p>

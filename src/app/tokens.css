@@ -62,6 +62,8 @@
   --width-text: 42.5rem; /* 680 */
   --textarea-h: 14rem;
   --icon: 1.25rem;
+  --col-platform: 9rem;
+  --col-status: 13rem;
 
   /* Motion: one curve; everything off under reduced motion */
   --ease: cubic-bezier(0.2, 0, 0, 1);

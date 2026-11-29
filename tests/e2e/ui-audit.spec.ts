@@ -112,7 +112,7 @@ test("audit", async ({ page, context }) => {
     await UI.processing(p, "auto");
     await UI.notice(p).fill(NOTICE);
     await UI.analyse(p).click();
-    await expect(p.getByText(/sentence \d+ of \d+|Analysing|Reading/i).first()).toBeVisible({ timeout: 30_000 });
+    await expect(p.getByText(/sentence \d+ of \d+|Checked \d+ of \d+|Analysing|Making your checklist|Reading/i).first()).toBeVisible({ timeout: 30_000 });
     await capture(p, "workspace", "loading");
     await p.close();
   });
@@ -128,7 +128,7 @@ test("audit", async ({ page, context }) => {
     await expect(UI.results(p)).toBeVisible({ timeout: 60_000 });
     await capture(p, "results", "on-device");
     await UI.recheck(p).click();
-    await expect(p.getByText(/Mixed|this device and the cloud/i).first()).toBeVisible({ timeout: 60_000 });
+    await expect(p.getByText(/Mixed|this device and the cloud|Made in the cloud/i).first()).toBeVisible({ timeout: 60_000 });
     await capture(p, "results", "mixed");
     await p.close();
   });

@@ -170,13 +170,15 @@ strong {
 .btn-secondary:hover {
   background: var(--surface-2);
 }
+/* Quiet buttons have no side padding, so their text lines up with the content edge. */
 .btn-quiet {
   background: transparent;
   color: var(--text);
   border-color: transparent;
   text-decoration: underline;
   text-underline-offset: var(--s-1);
-  padding: 0 var(--s-3);
+  padding: 0;
+  justify-content: flex-start;
 }
 .btn-quiet:hover {
   background: var(--surface-2);
@@ -324,7 +326,7 @@ strong {
 }
 
 /* ---------- form controls ---------- */
-label.label {
+.label {
   display: block;
   font-weight: var(--fw-bold);
   margin-bottom: var(--s-2);
@@ -557,7 +559,9 @@ html[data-contrast="high"] mark {
 .three {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin-left: 0;
+  margin-right: 0;
+  margin-bottom: 0;
   display: grid;
   gap: var(--s-5);
 }
@@ -567,7 +571,9 @@ html[data-contrast="high"] mark {
 .platform-list {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin-left: 0;
+  margin-right: 0;
+  margin-bottom: 0;
 }
 .platform-list > li {
   display: grid;
@@ -583,8 +589,11 @@ html[data-contrast="high"] mark {
 
 @media (min-width: 640px) {
   .platform-list > li {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    grid-template-columns: var(--col-platform) minmax(0, 1fr) var(--col-status);
     align-items: baseline;
+  }
+  .platform-list .chip {
+    justify-self: end;
   }
 }
 @media (min-width: 960px) {
@@ -593,6 +602,10 @@ html[data-contrast="high"] mark {
   }
   .three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .three.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: var(--width-workspace);
   }
 }
 /* Touch widths: primary buttons 56 px. */

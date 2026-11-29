@@ -1,6 +1,6 @@
 /**
  * Calendar export (.ics), pure. Only steps the verifier did not reject, and only dates that are unambiguous and carry
- * a year, become all-day events. Ambiguous numeric dates, relative dates and dates without a year are left out and
+ * a year, become all-day events. Ambiguous or inferred numeric dates, relative dates and dates without a year are left out and
  * counted, so the UI can say so. Nothing here guesses a date.
  */
 import { extractDates, numericDateOrder } from "./extract";
@@ -25,7 +25,9 @@ export function buildIcs(notice: string, tasks: VerifiedTask[], stamp = new Date
     if (t.evidence.status === "unsupported") continue;
     for (const raw of t.dates) {
       const d = extractDates(normalizeSimple(raw), order)[0];
-      if (!d || d.ambiguous || d.key.startsWith("????")) {
+      // Inferred readings (format settled by other dates in the notice) are stated in the checklist but not committed
+      // to a calendar silently.
+      if (!d || d.ambiguous || d.inferred || d.key.startsWith("????")) {
         skipped++;
         continue;
       }
