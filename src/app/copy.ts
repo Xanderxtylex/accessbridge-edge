@@ -197,6 +197,28 @@ export const C = {
     noticeTitle: "Your notice",
   },
 
+  reader: {
+    group: "Read aloud",
+    summary: "Summary",
+    reading: (what: string) => `Reading: ${what}`,
+    paused: (what: string) => `Paused: ${what}`,
+    play: "Play",
+    pause: "Pause",
+    prev: "Previous",
+    next: "Next",
+    repeat: "Repeat",
+    playStep: "Play this step",
+    slowerShort: "Slower",
+    fasterShort: "Faster",
+    slower: (r: number) => `Slower (now ${r}×)`,
+    faster: (r: number) => `Faster (now ${r}×)`,
+    rate: (r: number) => `${r}×`,
+    noVoice: "No speech voice is available on this device. Your screen reader can still read the steps.",
+    shortcutsTitle: "Keyboard shortcuts",
+    shortcutsHelp: "These work while your checklist is on screen. They use Alt+Shift so they don't clash with screen-reader keys.",
+    shortcutNames: { toggle: "Play or pause", prev: "Previous", next: "Next", repeat: "Repeat", slower: "Slower", faster: "Faster" },
+  },
+
   basic: {
     title: "Basic reading",
     helper: "No AI was used. We found these dates, amounts and links in your notice.",

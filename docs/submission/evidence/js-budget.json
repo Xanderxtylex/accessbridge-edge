@@ -1,12 +1,12 @@
 {
-  "measuredAt": "2026-11-29T17:45:53.537Z",
+  "measuredAt": "2026-11-29T17:57:06.527Z",
   "method": "gzip -9 of up-front <script src> per prerendered route",
   "results": [
     {
       "route": "/app",
       "scripts": 10,
-      "rawKiB": 644.9,
-      "gzipKiB": 201.4,
+      "rawKiB": 645.6,
+      "gzipKiB": 201.7,
       "budgetKiB": 210,
       "over": false,
       "forbidden": []
@@ -23,8 +23,8 @@
     {
       "route": "/",
       "scripts": 9,
-      "rawKiB": 596.5,
-      "gzipKiB": 184.9,
+      "rawKiB": 597.1,
+      "gzipKiB": 185.2,
       "budgetKiB": 190,
       "over": false,
       "forbidden": []

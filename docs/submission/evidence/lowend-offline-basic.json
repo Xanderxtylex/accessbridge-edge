@@ -1,10 +1,10 @@
 {
-  "measuredAt": "2026-11-29T17:47:00.722Z",
+  "measuredAt": "2026-11-29T17:58:37.684Z",
   "viewport": "360x640",
   "cpuThrottle": "4x (CDP Emulation.setCPUThrottlingRate)",
   "network": "offline",
-  "shellReloadMs": 1844,
-  "ocrMs": 6583,
-  "imageToFactsMs": 7421,
+  "shellReloadMs": 1915,
+  "ocrMs": 4745,
+  "imageToFactsMs": 5526,
   "cloudRequests": 0
 }

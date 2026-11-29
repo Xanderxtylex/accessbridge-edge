@@ -8,7 +8,7 @@ import type { EvidenceStatus, VerifiedTask } from "@/core/schema";
 import type { AnalysisOk } from "@/workflow/analyse";
 import { C } from "../copy";
 import { Button, Chip, Disclosure, Status, type StatusKind } from "../_ui/ui";
-import { speak, stopSpeaking } from "./speech";
+import { ReaderBar, useReader } from "./ReaderBar";
 
 const KIND: Record<EvidenceStatus, StatusKind> = { supported: "found", needs_review: "check", unsupported: "missing" };
 
@@ -53,7 +53,6 @@ export function Results({
   const toCheck = steps.length - found;
   const [done, setDone] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
-  const [reading, setReading] = useState(false);
 
   // "Also in your notice": sentences flagged by code (unturned + possible omissions), each listed once.
   const also = useMemo(() => {
@@ -73,15 +72,11 @@ export function Results({
   const inCloud = origins.filter((o) => o === "in_cloud").length;
   const ics = useMemo(() => buildIcs(notice, steps), [notice, steps]);
 
-  const readAll = () => {
-    if (reading) {
-      stopSpeaking();
-      setReading(false);
-      return;
-    }
-    setReading(true);
-    speak([C.results.summary(steps.length, found, toCheck), ...steps.map((t, i) => stepLine(t, i + 1, steps.length))]);
-  };
+  const items = useMemo(
+    () => [C.results.summary(steps.length, found, toCheck), ...steps.map((t, i) => stepLine(t, i + 1, steps.length))],
+    [steps, found, toCheck],
+  );
+  const reader = useReader(items);
 
   const saveIcs = () => {
     if (!ics.ics) return;
@@ -116,16 +111,16 @@ export function Results({
       </div>
 
       {steps.length > 0 && !result.partial && (
-        <div className="row">
-          <Button variant="primary" onClick={readAll}>
-            {reading ? C.results.stopAll : C.results.readAll}
-          </Button>
+        <>
+          <ReaderBar s={reader.s} dispatch={reader.dispatch} noVoice={reader.noVoice} total={steps.length} />
           {ics.events > 0 && (
-            <Button variant="secondary" onClick={saveIcs}>
-              {C.results.calendar}
-            </Button>
+            <div className="row">
+              <Button variant="secondary" onClick={saveIcs}>
+                {C.results.calendar}
+              </Button>
+            </div>
           )}
-        </div>
+        </>
       )}
 
       {result.stalled && (
@@ -177,6 +172,7 @@ export function Results({
                 })
               }
               onShow={() => setOpen((o) => (o === t.id ? null : t.id))}
+              onPlay={result.partial ? undefined : () => reader.dispatch({ type: "goto", index: i + 1 })}
             />
           ))}
         </ol>
@@ -324,6 +320,7 @@ function Step({
   open,
   onToggle,
   onShow,
+  onPlay,
 }: {
   task: VerifiedTask;
   n: number;
@@ -332,6 +329,7 @@ function Step({
   open: boolean;
   onToggle: () => void;
   onShow: () => void;
+  onPlay?: () => void;
 }) {
   const warnings = task.evidence.issues.filter((i) => i.severity !== "info" || i.code === "DATE_RELATIVE" || i.code === "RELATIVE_TO_EVENT");
   return (
@@ -367,6 +365,11 @@ function Step({
           <Button variant="quiet" onClick={onShow} aria-expanded={open}>
             {open ? C.results.hideWhere : C.results.showWhere}
           </Button>
+          {onPlay && (
+            <Button variant="quiet" onClick={onPlay} aria-label={`${C.reader.playStep}: ${C.results.stepOf(n, total)}`}>
+              {C.reader.playStep}
+            </Button>
+          )}
           <label className="check">
             <input type="checkbox" checked={done} onChange={onToggle} />
             {C.results.done}
