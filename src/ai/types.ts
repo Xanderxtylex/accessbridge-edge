@@ -35,6 +35,8 @@ export interface InferenceProvider {
   analyseSentence?(sentence: string, title: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
   /** Batching experiment: several numbered sentences in one prompt; rawText is {results:[...]}. */
   analyseBatch?(sentences: string[], title: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
+  /** "Ask about this notice": one question, answered from the notice; rawText is {answer, quote}. */
+  ask?(notice: string, question: string, options: AnalyseOptions): Promise<AnalyseOutcome>;
   /** Drop the on-device session so the next prompt starts a fresh one (watchdog). */
   reset?(): void;
 }

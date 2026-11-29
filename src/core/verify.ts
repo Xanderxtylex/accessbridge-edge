@@ -575,3 +575,9 @@ function dedupeFollowUps(list: FollowUp[]): FollowUp[] {
     return true;
   });
 }
+
+/** Where a quote sits in the ORIGINAL notice (same matching rules as step quotes), or null when it isn't there. */
+export function findQuote(source: string, quote: string): { start: number; end: number } | null {
+  const r = locateQuote(normalizeWithMap(source), quote);
+  return "span" in r ? r.span : null;
+}

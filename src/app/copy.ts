@@ -219,6 +219,21 @@ export const C = {
     shortcutNames: { toggle: "Play or pause", prev: "Previous", next: "Next", repeat: "Repeat", slower: "Slower", faster: "Faster" },
   },
 
+  ask: {
+    title: "Ask about this notice",
+    label: "Your question",
+    help: "One question at a time. Every answer must point to a sentence in your notice.",
+    ask: "Ask",
+    askCloud: "Ask in the cloud",
+    cloudNote: "This device can't answer questions. Asking in the cloud sends your notice and question to Google's cloud AI.",
+    working: "Looking in your notice…",
+    empty: "Type a question first.",
+    notSaid: "The notice doesn't say.",
+    notSaidHelp: "Check with whoever sent it.",
+    failed: "We couldn't get an answer. Your checklist is unchanged.",
+    madeOn: { on_device: "Answered on this device", in_cloud: "Answered in the cloud", sample: "Sample" },
+  },
+
   basic: {
     title: "Basic reading",
     helper: "No AI was used. We found these dates, amounts and links in your notice.",

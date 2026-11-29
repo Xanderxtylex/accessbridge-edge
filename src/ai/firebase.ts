@@ -8,6 +8,7 @@ import {
   type InferenceProvider,
 } from "./types";
 import { PROPOSAL_JSON_SCHEMA } from "@/core/json-schema";
+import { ASK_JSON_SCHEMA, buildAskPrompt } from "@/core/ask-prompt";
 import { BATCH_JSON_SCHEMA, buildBatchPrompt, buildSentencePrompt, SENTENCE_JSON_SCHEMA } from "@/core/sentence-prompt";
 
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -55,7 +56,7 @@ export function diagnose(e: unknown): string {
 }
 
 /** Initialise Firebase, App Check and the hybrid model lazily, in the browser only. */
-export type ModelKind = "plan" | "sentence" | "batch" | "transcribe";
+export type ModelKind = "plan" | "sentence" | "batch" | "ask" | "transcribe";
 
 const TRANSCRIBE_INSTRUCTION =
   "Transcribe ALL text in the attached image or audio exactly as written or spoken, in reading order. Keep dates, amounts, " +
@@ -120,7 +121,7 @@ async function getModel(mode: SdkMode, kind: ModelKind = "plan", modelName?: str
         },
         inCloudParams: { model: cloudModel, systemInstruction: TRANSCRIBE_INSTRUCTION, generationConfig: { temperature: 0 } },
       });
-    const schema = kind === "sentence" ? SENTENCE_JSON_SCHEMA : kind === "batch" ? BATCH_JSON_SCHEMA : PROPOSAL_JSON_SCHEMA;
+    const schema = kind === "sentence" ? SENTENCE_JSON_SCHEMA : kind === "batch" ? BATCH_JSON_SCHEMA : kind === "ask" ? ASK_JSON_SCHEMA : PROPOSAL_JSON_SCHEMA;
     return ai.getGenerativeModel(aiInstance, {
       mode: ai.InferenceMode[MODE_KEY[mode]],
       onDeviceParams: {
@@ -316,6 +317,9 @@ export function createFirebaseProvider(fixedMode?: SdkMode): InferenceProvider {
     },
     analyseBatch(sentences, title, { signal, preference }) {
       return runPrompt(fixedMode ?? modeFromPreference(preference), "batch", buildBatchPrompt(sentences, title), signal);
+    },
+    ask(notice, question, { signal, preference }) {
+      return runPrompt(fixedMode ?? modeFromPreference(preference), "ask", buildAskPrompt(notice, question), signal);
     },
     reset() {
       resetDeviceSessions();

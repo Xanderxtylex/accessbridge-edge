@@ -33,6 +33,12 @@ export async function fakeDeviceModel(page: Page, delayMs = 0) {
           prompt: async (contents: unknown) => {
             await wait();
             const text = JSON.stringify(contents);
+            if (text.includes("<question>")) {
+              const q = /<question>([\s\S]*?)<\/question>/.exec(text)?.[1] ?? "";
+              if (/fee/i.test(q)) return JSON.stringify({ answer: "The registration fee is ₦25,000, paid at the bursary.", quote: PAY });
+              if (/parking/i.test(q)) return JSON.stringify({ answer: "Parking is free for students.", quote: "Parking is free for all students." });
+              return JSON.stringify({ answer: "", quote: "" });
+            }
             if (text.includes("<sentence>")) {
               const s = /<sentence>([\s\S]*?)<\/sentence>/.exec(text)?.[1] ?? "";
               if (s.includes("pay the registration fee")) return JSON.stringify({ isStep: true, actions: [{ action: "Pay the registration fee of ₦25,000 at the bursary", condition: "" }] });

@@ -8,7 +8,9 @@ import type { EvidenceStatus, VerifiedTask } from "@/core/schema";
 import type { AnalysisOk } from "@/workflow/analyse";
 import { C } from "../copy";
 import { Button, Chip, Disclosure, Status, type StatusKind } from "../_ui/ui";
+import { Ask } from "./Ask";
 import { ReaderBar, useReader } from "./ReaderBar";
+import type { Origin } from "@/core/origin";
 
 const KIND: Record<EvidenceStatus, StatusKind> = { supported: "found", needs_review: "check", unsupported: "missing" };
 
@@ -33,7 +35,9 @@ export function Results({
   onBasicRest,
   onToast,
   technical,
+  ask,
 }: {
+  ask?: { canDevice: boolean; canCloud: boolean; run: (q: string, where: "device" | "cloud") => Promise<{ raw: string; origin: Origin }> };
   result: AnalysisOk;
   ref?: Ref<HTMLHeadingElement>;
   sample: boolean;
@@ -187,6 +191,10 @@ export function Results({
             ))}
           </ul>
         </div>
+      )}
+
+      {ask && !sample && !result.partial && (ask.canDevice || ask.canCloud) && (
+        <Ask notice={notice} canDevice={ask.canDevice} canCloud={ask.canCloud} run={ask.run} />
       )}
 
       {gaps > 0 && online && !sample && (

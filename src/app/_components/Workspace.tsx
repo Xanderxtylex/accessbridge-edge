@@ -791,6 +791,22 @@ export function Workspace() {
             onBasicRest={() => workflow && showBasic(workflow.remainingText(ok), true)}
             onToast={setToast}
             technical={{ method: deviceMethod, onMethod: setDeviceMethod, browser: device ? `${device.browser} — ${device.explanation}` : null }}
+            ask={
+              liveReady
+                ? {
+                    canDevice: device?.status === "available" && processing !== "cloud",
+                    canCloud: online && processing !== "device",
+                    run: async (q, where) => {
+                      const mode = where === "device" ? "only_on_device" : "only_in_cloud";
+                      const o = await providerFor(mode).ask!(ok.notice, q, {
+                        signal: new AbortController().signal,
+                        preference: where === "device" ? "prefer_on_device" : "cloud_only",
+                      });
+                      return { raw: o.rawText, origin: o.origin };
+                    },
+                  }
+                : undefined
+            }
           />
         )}
         {basic && <BasicMode ref={basicRef} sheet={basic.sheet} notice={basic.notice} primary={!ok} />}
