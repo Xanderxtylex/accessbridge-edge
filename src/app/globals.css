@@ -615,3 +615,9 @@ html[data-contrast="high"] mark {
     width: 100%;
   }
 }
+/* Dialog choices get equal weight on touch widths (never a bigger "Send" than "Keep it on this device"). */
+@media (max-width: 639px) {
+  .dialog .row > .btn {
+    flex: 1 1 100%;
+  }
+}

@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { type BrowserContext, type Page, test as base } from "@playwright/test";
+import { type BrowserContext, type Page, expect, test as base } from "@playwright/test";
 import { launchTestProfile } from "../../scripts/ondevice/profile.mjs";
 
 export const ALIAS = process.env.SMOKE_URL ?? "https://accessbridge-ai-rho.vercel.app";
@@ -81,18 +81,42 @@ export function writeEvidence(name: string, data: unknown, md: string) {
 }
 
 export async function openLive(page: Page, url = ALIAS) {
-  await page.goto(url);
-  await page.getByRole("radio", { name: /^Live AI/ }).check();
+  await page.goto(`${url.replace(/\/$/, "")}/app`);
+  await expect(page.getByRole("group", { name: "Run on" })).toBeVisible();
 }
 
+const RUN_ON: Record<string, RegExp> = {
+  "Auto: on this device first": /^Automatic/,
+  "On this device only": /^This device only/,
+};
+
 export async function analyse(page: Page, notice: string, processing: "Auto: on this device first" | "On this device only" | RegExp) {
-  await page.getByRole("radio", { name: processing }).check();
+  const name = typeof processing === "string" ? RUN_ON[processing] : /cloud/i.test(processing.source) ? /^Cloud/ : processing;
+  await page.getByRole("radio", { name }).check();
   await page.getByLabel("Notice text", { exact: true }).fill(notice);
   const t0 = Date.now();
-  await page.getByRole("button", { name: "Analyse notice" }).click();
+  await page.getByRole("button", { name: "Make my checklist" }).click();
   return t0;
 }
 
+/** Where the checklist was made, from the per-step chips (the SDK's inferenceSource): "On this device" | "In the cloud" | "Mixed: …". */
 export async function badge(page: Page): Promise<string> {
-  return (await page.getByRole("region", { name: /how this was produced/i }).locator("strong").first().textContent())?.trim() ?? "";
+  const steps = page.locator("ol.steps");
+  const d = await steps.getByText("Made on this device").count();
+  const c = await steps.getByText("Made in the cloud").count();
+  if (d && c) return `Mixed: ${d} on this device, ${c} in the cloud`;
+  if (d) return "On this device";
+  if (c) return "In the cloud";
+  return (await page.getByText("Sample, not a live AI answer").count()) ? "Sample" : "";
+}
+
+/**
+ * Wait until the run has FINISHED (steps arrive progressively, so the checklist heading alone is not the end):
+ * the main button is back to "Make my checklist". Returns whether a checklist or an error is shown.
+ */
+export async function waitDone(page: Page, timeout: number): Promise<{ ok: boolean; error: string | null }> {
+  await expect(page.getByRole("button", { name: "Make my checklist" })).toBeVisible({ timeout });
+  const err = page.getByRole("region", { name: "We couldn't make your checklist" });
+  if (await err.isVisible()) return { ok: false, error: ((await err.getByRole("alert").textContent()) ?? "").slice(0, 160) };
+  return { ok: await page.getByRole("heading", { name: "Your checklist" }).isVisible(), error: null };
 }

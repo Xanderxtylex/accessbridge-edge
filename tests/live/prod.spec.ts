@@ -4,7 +4,7 @@
  */
 import { expect } from "@playwright/test";
 import { HOSTEL_NOTICE } from "@/fixtures/eval";
-import { ALIAS, analyse, badge, deploymentId, knownKeyHash, openLive, sha256, test, watchNetwork, writeEvidence } from "./helpers";
+import { ALIAS, analyse, badge, deploymentId, knownKeyHash, openLive, sha256, test, waitDone, watchNetwork, writeEvidence } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -91,13 +91,10 @@ test("Cloud only: App Check exchange 200, no debug token, generateContent 200, c
   page.on("console", (m) => /debug token/i.test(m.text()) && consoleDebug.push("debug-token message"));
   await openLive(page);
   await analyse(page, HOSTEL_NOTICE, /^Cloud only/);
-  const done = page.getByRole("heading", { name: /your checklist/i });
-  const failed = page.locator(".banner.bad[role=alert]");
-  await expect(done.or(failed)).toBeVisible({ timeout: 90_000 });
+  const { ok, error } = await waitDone(page, 90_000);
   await page.waitForTimeout(1000);
-  const ok = await done.isVisible();
   const b = ok ? await badge(page) : "";
-  const errorText = ok ? null : ((await failed.locator("p").first().textContent()) ?? "").slice(0, 200);
+  const errorText = ok ? null : error;
   // reCAPTCHA Enterprise scores an automated (WebDriver/CDP) browser as a bot, so App Check refuses it with 403.
   // That is App Check working; it is recorded as BLOCKED, never as a pass, and the cloud path then needs a human run.
   const blockedByAppCheck = net.exchange.length > 0 && net.exchange.every((s) => s === 403);
@@ -123,32 +120,35 @@ test("offline + Cloud only: safe failure or 'Run on this device?' offer; offline
   const net = watchNetwork(page);
   await openLive(page);
   await page.waitForLoadState("networkidle");
-  await expect(page.locator("#device-status")).not.toContainText("Checking this browser", { timeout: 30_000 });
-  const ready = (await page.locator("#device-status").textContent())?.includes("ready on this computer") ?? false;
+  await expect(page.locator("#device-status")).not.toContainText("Checking this device", { timeout: 30_000 });
+  const ready = (await page.locator("#device-status").textContent())?.includes("Ready on this device") ?? false;
   // The analysis code is lazy-loaded and warmed when the page is idle; wait for it before cutting the connection.
   await expect(page.locator("html[data-analysis-cached='1']")).toBeAttached({ timeout: 30_000 });
   await page.context().setOffline(true);
-  await page.getByRole("radio", { name: /^Cloud only/ }).check();
+  await page.getByRole("radio", { name: /^Cloud/ }).check();
   await page.getByLabel("Notice text", { exact: true }).fill(HOSTEL_NOTICE);
-  await page.getByRole("button", { name: "Analyse notice" }).click();
+  await page.getByRole("button", { name: "Make my checklist" }).click();
   if (ready) {
-    const offer = page.getByRole("region", { name: "Run on this device?" });
+    const offer = page.getByRole("dialog", { name: "Use this device instead?" });
     await expect(offer).toBeVisible();
-    check("offline Cloud only offers 'Run on this device?'", true, "device model ready");
+    check("offline Cloud offers 'Use this device instead?'", true, "device model ready");
+    await offer.getByRole("button", { name: "Cancel" }).click();
   } else {
-    await expect(page.getByRole("heading", { name: "Basic mode: text read and key facts found by code, no AI steps." })).toBeVisible();
-    check("offline Cloud only with no device model: Basic mode on this device, nothing sent", true, "Basic mode shown");
+    await expect(page.getByRole("heading", { name: "Basic reading" })).toBeVisible();
+    check("offline Cloud with no device model: Basic reading on this device, nothing sent", true, "Basic reading shown");
   }
-  await page.getByRole("radio", { name: "Auto: on this device first" }).check();
-  await page.getByRole("button", { name: "Analyse notice" }).click();
+  await page.getByRole("radio", { name: /^Automatic/ }).check();
+  await page.getByRole("button", { name: "Make my checklist" }).click();
   if (ready) {
-    // Sentence mode on the real model: the 13-candidate hostel notice took 274 s in the eval (05-on-device-eval.md).
-    await expect(page.getByRole("heading", { name: /your checklist/i })).toBeVisible({ timeout: 420_000 });
+    // Progressive results: the first checked steps appear while the rest continue. F2 is shown by the first step
+    // made on this device; the full 13-sentence run can take several minutes (05-on-device-eval.md).
+    await expect(page.locator("ol.steps").getByText("Made on this device").first()).toBeVisible({ timeout: 300_000 });
     const b = await badge(page);
-    check("offline Auto runs on this device (F2)", b.startsWith("On this device"), b);
+    check("offline Automatic makes steps on this device (F2), shown as they arrive", b.startsWith("On this device"), b);
+    await page.getByRole("button", { name: "Cancel" }).click();
   } else {
-    await expect(page.getByRole("heading", { name: "Basic mode: text read and key facts found by code, no AI steps." })).toBeVisible();
-    check("offline Auto without device model: Basic mode (F2 not applicable)", true, "no model");
+    await expect(page.getByRole("heading", { name: "Basic reading" })).toBeVisible();
+    check("offline Automatic without device model: Basic reading (F2 not applicable)", true, "no model");
   }
   check("offline: zero successful generateContent", net.generateContent.every((s) => s !== 200), `statuses ${net.generateContent.join(",") || "none"}`);
   R.offline = { deviceReady: ready, generateContent: net.generateContent };
