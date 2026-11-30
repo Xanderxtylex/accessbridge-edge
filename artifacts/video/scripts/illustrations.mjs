@@ -20,7 +20,7 @@ body{width:1920px;height:1080px;background:#eceff1;font-family:'Atkinson Hyperle
 .bubble img{width:100%;display:block;border-radius:10px}
 .meta{font-size:22px;color:#555;margin:10px 6px 0}
 .from{font-size:24px;font-weight:700;color:#3d4a55;margin:2px 6px 10px}
-.sr{position:absolute;left:0;right:0;bottom:70px;text-align:center}
+.sr{position:absolute;left:0;right:0;bottom:190px;text-align:center}
 .sr span{display:inline-block;background:#000;color:#fff;font-size:54px;font-weight:700;padding:22px 44px;border-radius:14px}
 .summary{position:absolute;top:220px;left:1010px;width:780px;background:#fff;border-radius:24px;padding:40px 44px;box-shadow:0 10px 40px rgba(0,0,0,.12)}
 .summary h2{font-size:38px;font-weight:800;margin-bottom:22px}

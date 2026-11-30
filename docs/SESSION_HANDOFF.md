@@ -1,5 +1,15 @@
 # Session handoff
 
+## SUBMISSION PACK SESSION (30 Nov 2026, 00:00 to 13:10 WAT; paused about 12 h on a usage limit)
+- **No product code or deploy changes.** Production is still `dpl_GFwTASnhxCHvg2NbLV1S4wy3AbGH`.
+- **Part A, done (`76fe1ca`):** `docs/submission/devpost-final.md` holds the owner's text word for word plus an "Owner check" list. The README top is rewritten. Offline timing is corrected in docs/06 and the README (standalone re-runs: 1.9–2.0 s, `lowend-offline-basic-standalone-2026-11-29.json`).
+- **Part B, done:** `docs/submission/demo-pack.md` has the trial results. The slides are `artifacts/video/{architecture,numbers}-1080p.png`.
+- **Part C, in progress.** Scripts are in `artifacts/video/scripts/`. The build is `python artifacts/video/scripts/build.py <vo-dir> <name>`. Media is git-ignored in `artifacts/video/{raw,work,final}`.
+  - Done: take A1 (S4, S5 highlight, S6), take B (S5 date warning), S3 pan, both voiceovers (Gemini `gemini-3.8-flash-tts` voice Sulafat; Windows Zira).
+  - Waiting for the owner session: S8 (automated, needs the screen for about 1 min), S7 (owner's normal Chrome, real speech), S9 (owner, Microsoft Edge, Automatic, consent dialog). Then `owner.cuts.json` → build both versions.
+  - **Pitfalls:** gdigrab records the whole desktop, so the owner must not use the PC during takes. Off-screen and headless captures tore. Automated Chrome has no speech voices. Never launch Chrome with `ignoreDefaultArgs: true` (no `--user-data-dir`): it opens in the owner's own session.
+
+
 Written Sat 28 Nov 2026, 14:07 WAT. A fresh session reads this first, then `CLAUDE.md`, `docs/engineering/IMPLEMENTATION_LEDGER.md` and `docs/engineering/EVIDENCE_REGISTER.md`.
 
 ## RELEASE DONE: tag `v1.0-submission` (Sun 29 Nov, about 19:20 WAT)

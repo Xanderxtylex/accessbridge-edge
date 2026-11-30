@@ -34,7 +34,19 @@ Questions for "Ask about this notice":
 - Not in the notice: **Is there parking at the centre?**
 
 ## Moments and expected results
-TRIAL_RESULTS_PLACEHOLDER
+Seen on the live site on 30 Nov 2026 (00:00 to 00:30 WAT), with Chrome 158's real on-device model in the test profile, unless stated otherwise.
+
+| Moment | Notice and clicks | What appeared | Reliability |
+|---|---|---|---|
+| (a) Flyer photo read on the device | Notice A: **Try a sample flyer** | "This device's AI read the text in “sample flyer”." The image was read by Chrome's on-device model, not Tesseract, in 39 to 43 s | 3 of 3 runs. It misread "LAGOON" as "LAGON" once |
+| (b) On-device checklist, 6+ steps, deadline and fee chips | Notice A, **Run on: Automatic**, **Make my checklist** | Trial: 7 steps, first after 12.7 s, done in 85 s. Take A1 (in the video): 6 steps, first after 20.9 s, done in 74 s. Step 1 "Deadline 24/01/2027", step 2 "Fee ₦30,000". 0 `generateContent` requests | Finished 3 of 4 runs. One run (the S7 attempt) stalled after 1 step and the watchdog offered the cloud |
+| (c) Ambiguous-date warning | Notice B pasted, **Automatic**, **Make my checklist** | Step 1 "Register at the front desk." with "Deadline 03/12/2026" and "This date could mean 3 December 2026 or 12 March 2026, confirm with the issuer." After 9 to 12 s | 2 of 2 runs. Both stalled after 1 to 2 steps, so the video uses only step 1 |
+| (d) "What the notice doesn't say" | Notice B in the **cloud** (S9) | On-device sentence mode never fills this section; only cloud runs do (`src/core/sentences.ts`, `verify.ts`). Expected from the cloud: the start date "will be announced later" | Needs the owner's cloud run |
+| (e) Ask about this notice | After (b): "Where do I pay the acceptance fee?" and "Is there parking on campus?" | "Pay the acceptance fee at the bursary before registering." with "Answered on this device", "Found in your notice" and the quote. Then "The notice doesn't say. Check with whoever sent it." | 2 of 2 runs. 8 to 18 s per answer |
+| (f) Offline Basic reading of a photo | Playwright Chromium (no on-device model), Offline reading downloaded, offline, **Photo** with the registration flyer, **Make my checklist** | Text read in 0.8 to 1.4 s, Basic reading at 1.0 to 1.6 s: Date 24/01/2027, Date 31/01/2027 with Amount ₦5,000, and the email. **The ₦30,000 fee was not found** (text recognition misread it). The hostel flyer gave "We didn't find any dates, amounts or links" because it misread ₦2,500 | 2 runs. Use the registration flyer |
+| (g) Cloud run with the consent dialog | Microsoft Edge (no on-device model), Notice B, **Automatic**, **Make my checklist**, **Send to cloud** | Edge shows "Not available on this device. We'll ask before using the cloud." Then the "Send to the cloud?" dialog | Owner only. App Check refuses automated browsers |
+
+Automated Chrome has no speech voices, so Read all aloud says "No speech voice is available on this device." S7 is recorded in the owner's normal Chrome.
 
 ## Pre-flight checklist (2 minutes)
 1. **Clock:** run `Get-Date`. Record before 17:00 WAT on Mon 30 Nov so there is time to upload.

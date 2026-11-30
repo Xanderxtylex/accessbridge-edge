@@ -17,3 +17,11 @@ Every result shown is a real run on the live site (https://accessbridge-ai-rho.v
 
 ## Edit notes
 Filled in during production. They record each retry, substitute and narration change, and the reason for it.
+
+- **S4 narration changed:** "The first step is ready in about sixteen seconds" became "In this run, the first step was ready in about twenty seconds". The filmed run (take A1) took 20.9 s. The 16.5 s figure in the evidence comes from a different run.
+- **S4 timing:** the photo read (39.5 s) is sped up 10× and labelled. The wait for step 1 plays in real time with a timer. Steps 2 to 6 are sped up 8× and labelled.
+- **S5:** the highlight is from take A1. The date warning is from take B (Notice B, on the device; the run stalled after step 1, which is not shown as complete). "What the notice doesn't say" comes from the owner's cloud clip, because on-device runs never fill that section.
+- **S6:** the waits are sped up 3× and labelled. The answers are shown in real time.
+- **S7:** recorded by the owner in normal Chrome. Automated Chrome has no speech voices. The audio is the app's real speech, captured from system output.
+- **S3:** the landing page is shown as a smooth pan over a full-page screenshot of the live page. Live scrolling captures tore.
+- **Discarded:** take A2 and the first loopback recordings. They captured the owner's own screen and system audio while the owner was using the PC. They were deleted unused.
