@@ -18,7 +18,7 @@ Most notices arrive as a photo, a forwarded flyer or a scanned PDF. A screen rea
 Measured, with sources in `docs/06-testing-and-evidence.md`. One PC, Chrome 157, synthetic notices.
 - **20 of 20** hand-labelled steps found on the device, one sentence at a time. The whole notice in one prompt found **4 of 20**. **0 cloud requests** in every on-device run.
 - **First step after about 16 s** (16.5 s) on a live nine-step notice, with all 9 done in 145 s.
-- **About 2 s** from photo to dates and fees, offline, in a 360×640 window with the CPU slowed 4×. Three standalone runs took 1.9 to 2.0 s. Inside the full parallel test gate, the same test takes 4 to 10 s.
+- **About 2 s** from a flyer photo to Basic reading, offline, on a desktop processor slowed four times to mimic a budget phone (a 360×640 window). Three runs on their own took 1.9 to 2.0 s. Inside the full parallel test gate, which shares the CPU, the same test takes 4 to 10 s. Offline text recognition can misread small print: in one run it missed a fee.
 - **8.2 MB** optional download for offline reading.
 - **262 unit and 83 end-to-end tests**, axe checks in normal and high contrast, and a **Lighthouse accessibility score of 100** on both pages.
 - **Not yet done:** testing with blind or low-vision users, and a check on a real phone.
@@ -44,7 +44,7 @@ Measured, with sources in `docs/06-testing-and-evidence.md`. One PC, Chrome 157,
 |---|---|
 | On-device eval, 28 Nov, Chrome 157, one PC | Recall on 4 notices: sentence mode **20/20**, in parts 8/20, single prompt 4/20. **0 cloud requests** in every run |
 | Registration notice on the live site, 29 Nov | **9 steps** made on this device: first step after **16 s**, all done in **145 s**, **0 cloud requests**. Before sentence mode, the same notice gave 2 steps (28 Nov) |
-| Offline Basic reading of the sample flyer | At 360×640 with 4× CPU throttling (desktop CPU, not a real low-end phone): **1.9–2.0 s** from photo to facts in 3 standalone runs (29 Nov). The first recorded run took 3.0 s. Runs inside the parallel e2e gate take 4.4–10.1 s |
+| Offline Basic reading of the sample flyer | On a desktop processor slowed four times to mimic a budget phone (360×640 window): **about 2 s** (1.9–2.0 s in 3 runs on their own, 29 Nov). The first recorded run took 3.0 s. Runs inside the parallel e2e gate take 4.4–10.1 s |
 | Offline reading download | **8,241,862 bytes**, measured in the browser |
 | Up-front JS (gzip) | `/` 184.9 KiB, `/app` 201.7 KiB. Budgets are enforced in the build |
 | Lighthouse mobile, live site (single runs) | Performance `/` 78–85, `/app` 73–77 (target 95 not met). Accessibility 100 |

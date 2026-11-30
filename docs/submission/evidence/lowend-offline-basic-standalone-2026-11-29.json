@@ -32,5 +32,16 @@
       "imageToFactsMs": 1916,
       "cloudRequests": 0
     }
-  ]
+  ],
+  "summary": {
+    "imageToFactsMs": [
+      1979,
+      1904,
+      1916
+    ],
+    "median": 1916,
+    "headline": "about 2 s",
+    "setting": "desktop processor slowed four times (CDP CPU throttling 4x) to mimic a budget phone; 360x640 window; offline",
+    "limit": "Times the path to the Basic reading view only; does not check which facts were found."
+  }
 }

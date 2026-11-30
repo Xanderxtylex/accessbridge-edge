@@ -35,12 +35,11 @@ The gate runs in this order:
 - **Cloud fallback** to a second Gemini model: unit-tested with a mocked SDK only.
 
 ## Offline and performance
-- **Offline Basic reading** at 360×640 with 4× CPU throttling (desktop CPU, emulation):
-  - shell 1,435 ms;
-  - OCR 2,552 ms;
-  - photo → facts **2,963 ms**;
-  - 0 cloud requests (`lowend-offline-basic.json`, first recorded run, 28 Nov).
-  - **Correction, 29 Nov 23:55 WAT:** that file is rewritten by every gate run. Inside the parallel e2e gate, the same test took 4.4–10.1 s across 12 later runs (6.3 s in the release gate), because it shares the CPU. Three standalone runs (`--workers 1`, nothing else running) took **1,979, 1,904 and 1,916 ms** (`lowend-offline-basic-standalone-2026-11-29.json`).
+- **Offline Basic reading, photo → facts: about 2 s** on a desktop processor slowed four times to mimic a budget phone (CDP 4× CPU throttling, 360×640 window, offline, 0 cloud requests).
+  - **Headline source:** three runs on their own (`--workers 1`, nothing else running), 29 Nov 23:54 WAT: **1,979, 1,904 and 1,916 ms**; OCR 1,671–1,773 ms (`lowend-offline-basic-standalone-2026-11-29.json`).
+  - The first recorded run (28 Nov) took 2,963 ms.
+  - Inside the parallel e2e gate, which shares the CPU, the same test took 4.4–10.1 s across 12 runs (6.3 s in the release gate). `lowend-offline-basic.json` is rewritten by every gate run, so it holds the latest gate run, not the headline.
+  - **Limit:** the test checks that Basic reading appears, not which facts were found. On 30 Nov, an unthrottled offline run on the same flyer missed the ₦30,000 fee (text recognition misread it) (`docs/submission/demo-pack.md`).
 - **Offline reading download:** **8,241,862 bytes** (one OCR core + English data + worker + PDF worker), measured in the browser (`offline-reading-download.json`).
 - **Up-front JS, gzip:** `/` 184.9 KiB, `/app` 201.7 KiB (`js-budget.json`). Budgets: 190 and 210 KiB.
 - **Lighthouse mobile on the live alias** (simulated slow 4G, 4× CPU, single runs): see `lighthouse/`.

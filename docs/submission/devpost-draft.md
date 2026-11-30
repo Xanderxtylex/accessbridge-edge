@@ -35,7 +35,7 @@ A sighted person glances at a flyer and knows what to do. A screen reader meets 
 - **On-device eval** (Chrome 157, one PC, 4 synthetic notices, 28 Nov): sentence mode found **20 of 20** hand-labelled steps; the whole notice in one prompt found **4 of 20**. **0 cloud requests** in every on-device run.
 - **Live site, registration notice** (29 Nov): **9 steps made on the device**. The first appeared after **16 s**, all were done in **145 s**, with 0 cloud requests. Before sentence mode, the same notice gave 2 steps.
 - **Cloud, a human check** on the earlier build (28 Nov): "In the cloud … 6.3 s".
-- **Offline Basic reading** of a flyer photo: **3.0 s** at 360×640 with 4× CPU throttling (emulated).
+- **Offline Basic reading** of a flyer photo: **about 2 s** on a desktop processor slowed four times to mimic a budget phone (superseded by `devpost-final.md`).
 - **Offline reading download:** **8.2 MB**, stated before you download.
 - **Quality gate:** 262 unit and 83 end-to-end tests, axe in normal and high contrast, and automated design guards (no developer jargon, 48 px targets, no sideways scroll at 320 px, motion off when reduced).
 

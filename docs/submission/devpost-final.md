@@ -36,7 +36,7 @@ We also found two cases in the SDK version we used where a request meant for the
 ## Accomplishments that we're proud of
 - 20 of 20 hand-labelled steps found on the device, up from 4, with zero requests to the cloud.
 - On a live nine-step notice, the first step was ready after 16 seconds.
-- A photographed flyer turned into a list of dates and fees offline in about 3 seconds on a throttled low-end phone profile.
+- A photographed flyer turned into a list of dates and fees offline in about 2 seconds on a desktop processor slowed four times to mimic a budget phone.
 - 262 unit tests and 83 end-to-end tests, automated accessibility checks in normal and high-contrast modes, and a Lighthouse accessibility score of 100.
 
 ## What we learned
@@ -60,12 +60,10 @@ Everything in this repository was built during the contest period, starting 25 N
 Checked Mon 30 Nov 2026, about 00:20 WAT, against `docs/06-testing-and-evidence.md` and `docs/submission/evidence/`. The text above is word for word what the owner supplied. Nothing in it was changed. Each item says whether it matches and, if not, what to paste instead.
 
 **Mismatches and wording to fix before pasting**
-1. **"in about 3 seconds on a throttled low-end phone profile"** (Accomplishments). The number holds up, but the setting is described wrongly.
-   - What was measured: a desktop CPU slowed 4× by Chrome DevTools, in a 360×640 window, offline. It was not a phone or a phone profile.
-   - The 3 s figure (2,963 ms) is the first recorded run, on 28 Nov.
-   - Three standalone re-runs on 29 Nov 23:54 WAT, with nothing else running, took 1,979, 1,904 and 1,916 ms (`lowend-offline-basic-standalone-2026-11-29.json`).
-   - Twelve runs inside the full test gate, where e2e tests run in parallel and share the CPU, took 4.4 to 10.1 s. The release gate run took 6.3 s (`lowend-offline-basic.json`, git history).
-   - Suggested: "A photographed flyer turned into a list of dates and fees offline in about 2 seconds, in a phone-sized window with the CPU slowed 4×."
+1. **Changed on the owner's instruction (30 Nov, 13:10 WAT):** "in about 3 seconds on a throttled low-end phone profile" now reads "in about 2 seconds on a desktop processor slowed four times to mimic a budget phone". The text above is word for word as supplied, except for this line.
+   - Source: three runs on their own, with nothing else running, on 29 Nov at 23:54 WAT: 1,979, 1,904 and 1,916 ms (`lowend-offline-basic-standalone-2026-11-29.json`). Setting: a 360×640 window, the CPU slowed 4× by Chrome DevTools, offline.
+   - The first recorded run (28 Nov) took 2,963 ms. Inside the full parallel test gate, which shares the CPU, the same test takes 4.4–10.1 s (`lowend-offline-basic.json` is rewritten by every gate run).
+   - **Still to check: "a list of dates and fees".** The timing test only checks that Basic reading appears, not which items were found. On 30 Nov, an unthrottled offline run on the same sample flyer found both dates, the ₦5,000 late fee and the email, but **missed the ₦30,000 fee**: text recognition misread it. Safer wording: "...turned into a list of the dates and fees it could read...". Your call.
 2. **"With no internet, it still reads a photographed flyer on the device"** (What it does). This is true only after "Offline reading" (8.2 MB) has been downloaded while online. Basic reading of pasted text needs no download.
    - Suggested: "With no internet, it still reads a photographed flyer on the device (after a one-time 8.2 MB download) and lists every date, amount and link in it."
 3. **"the first step was ready after 16 seconds"** (Accomplishments). Measured: 16,460 ms (Automatic) and 16,390 ms (This device only). Each was a single run on 29 Nov on deployment `dpl_BjzcF9…`, the build before the freeze. It has not been re-run on the submitted build `dpl_GFwT…` (`ondevice-2026-11-29.md`).
