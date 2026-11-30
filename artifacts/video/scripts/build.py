@@ -126,7 +126,7 @@ plan = {
         clip("S6", A, a_ask2 - 1.0, a_ans2, speed=3),
         clip("S6", A, a_ans2, a_ans2 + 4.0),
     ),
-    "S7": lambda: clip("S7", "owner", *S7_CUT) if S7_CUT else still("S7", os.path.join(WORK, "s9-placeholder.png"), 11),
+    "S7": lambda: clip("S7", S7_TAKE, *S7_CUT) if S7_CUT else still("S7", os.path.join(WORK, "s9-placeholder.png"), 11),
     "S8": lambda: clip("S8", "take-s8", t_of("take-s8", "offline_banner") - 1.0, t_of("take-s8", "basic_reading") + 6.0)
     if os.path.exists(os.path.join(RAW, "take-s8.events.json")) else still("S8", os.path.join(WORK, "s9-placeholder.png"), 10),
     "S9": lambda: clip("S9", "owner", *S9_MAIN, speed=S9_SPEED) if S9_MAIN else still("S9", os.path.join(WORK, "s9-placeholder.png"), 12),
@@ -136,6 +136,7 @@ plan = {
 S7_SPEECH = 7.0
 S9 = json.load(open(os.path.join(RAW, "owner.cuts.json"))) if os.path.exists(os.path.join(RAW, "owner.cuts.json")) else {}
 S9_MAIN, S9_SPEED, S9_UNKNOWNS, S7_CUT = S9.get("s9"), S9.get("s9_speed", 1.0), S9.get("unknowns"), S9.get("s7")
+S7_TAKE = S9.get("s7_take", "owner")
 
 # VO offsets inside each scene (seconds); S4 narration starts when the photo has been read.
 VO_AT = {"S1": 0.6, "S2": 0.5, "S3": 0.8, "S4": 3.0 + (a_read + 0.5 - a_click - 1.5) / 10, "S5": 0.5, "S6": 0.4, "S7": 0.3,
@@ -222,10 +223,10 @@ for row in timeline:
     filters.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={int(row['vo_at'] * 1000)}:all=1[a{n}]")
     n += 1
 s7 = next((r for r in timeline if r["scene"] == "S7"), None)
-speech = os.path.join(RAW, "owner.wav")
+speech = os.path.join(RAW, f"{S7_TAKE}.wav")
 if S7_CUT and os.path.exists(speech):
     # owner.wav and owner.mkv start together (audio first, video ~audio_and_video_started later)
-    off = t_of("owner", "audio_and_video_started")
+    off = t_of(S7_TAKE, "audio_and_video_started")
     a0, a1 = S7_CUT[0] + off, S7_CUT[1] + off
     inputs += ["-i", speech]
     filters.append(f"[{n}:a]atrim={a0:.3f}:{a1:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.3,afade=t=out:st={a1 - a0 - 0.6:.3f}:d=0.6,"

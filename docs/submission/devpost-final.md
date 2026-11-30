@@ -14,7 +14,7 @@ Every step comes with the sentence it was taken from. Choose "Show where it says
 
 It is built for screen readers and keyboards first. Steps are announced as they arrive, "Read all aloud" walks through them with pause, repeat and speed controls, and you can ask a question about the notice. An answer only appears with the sentence that supports it. Otherwise you hear "The notice doesn't say."
 
-It also keeps working when the connection doesn't. With no internet, it still reads a photographed flyer on the device and lists every date, amount and link in it.
+It also keeps working when the connection doesn't. With no internet, it still reads a photographed flyer (after a one-time 8.2 MB download) on the device and lists every date, amount and link in it.
 
 ## How we built it
 The rule we built around: the AI suggests, and code decides.
@@ -35,8 +35,8 @@ We also found two cases in the SDK version we used where a request meant for the
 
 ## Accomplishments that we're proud of
 - 20 of 20 hand-labelled steps found on the device, up from 4, with zero requests to the cloud.
-- On a live nine-step notice, the first step was ready after 16 seconds.
-- A photographed flyer turned into a list of dates and fees offline in about 2 seconds on a desktop processor slowed four times to mimic a budget phone.
+- On a live nine-step notice, the first step was ready after about 16 seconds.
+- A photographed flyer turned into a list of the dates and fees it could read offline in about 2 seconds on a desktop processor slowed four times to mimic a budget phone.
 - 262 unit tests and 83 end-to-end tests, automated accessibility checks in normal and high-contrast modes, and a Lighthouse accessibility score of 100.
 
 ## What we learned
@@ -60,7 +60,7 @@ Everything in this repository was built during the contest period, starting 25 N
 Checked Mon 30 Nov 2026, about 00:20 WAT, against `docs/06-testing-and-evidence.md` and `docs/submission/evidence/`. The text above is word for word what the owner supplied. Nothing in it was changed. Each item says whether it matches and, if not, what to paste instead.
 
 **Mismatches and wording to fix before pasting**
-1. **Changed on the owner's instruction (30 Nov, 13:10 WAT):** "in about 3 seconds on a throttled low-end phone profile" now reads "in about 2 seconds on a desktop processor slowed four times to mimic a budget phone". The text above is word for word as supplied, except for this line.
+1. **Changed on the owner's instruction (30 Nov, 13:10 WAT):** "in about 3 seconds on a throttled low-end phone profile" now reads "in about 2 seconds on a desktop processor slowed four times to mimic a budget phone". The text above is word for word as supplied, except for this line and the owner-approved changes listed under item 6.
    - Source: three runs on their own, with nothing else running, on 29 Nov at 23:54 WAT: 1,979, 1,904 and 1,916 ms (`lowend-offline-basic-standalone-2026-11-29.json`). Setting: a 360×640 window, the CPU slowed 4× by Chrome DevTools, offline.
    - The first recorded run (28 Nov) took 2,963 ms. Inside the full parallel test gate, which shares the CPU, the same test takes 4.4–10.1 s (`lowend-offline-basic.json` is rewritten by every gate run).
    - **Still to check: "a list of dates and fees".** The timing test only checks that Basic reading appears, not which items were found. On 30 Nov, an unthrottled offline run on the same sample flyer found both dates, the ₦5,000 late fee and the email, but **missed the ₦30,000 fee**: text recognition misread it. Safer wording: "...turned into a list of the dates and fees it could read...". Your call.
@@ -72,6 +72,8 @@ Checked Mon 30 Nov 2026, about 00:20 WAT, against `docs/06-testing-and-evidence.
    - Optional: "(voice notes are transcribed in the cloud, only after you agree)".
 
 5. **Read all aloud has not been heard speaking on this PC.** On 30 Nov, the owner's normal Chrome showed "No speech voice is available on this device." Automated Chrome and Edge also listed no voices. The text says "Read all aloud walks through them with pause, repeat and speed controls". The controls exist and are tested, but audible speech is unverified on this PC. Please test it on your phone or another computer before submitting. If it doesn't speak there either, change the line to "Read all aloud uses your device's own voices, with pause, repeat and speed controls".
+
+6. **Owner-approved wording applied (30 Nov, 14:10 WAT):** "the dates and fees it could read" (Accomplishments), "(after a one-time 8.2 MB download)" (What it does), and "after about 16 seconds" (Accomplishments). Items 1–3 above are resolved by these. One note: "lists every date, amount and link in it" in What it does is true of the large-print S8 flyer, but offline reading missed "₦" amounts on the smaller sample flyers. "Lists the dates, amounts and links it finds" would be safer.
 
 **Checked and matching**
 - **"installs from the browser on phones and computers"**: this phrase does not appear in the supplied text, so nothing needed changing. If you add it, write "installs from the browser". Install has been tested in emulation only, never on a real phone (README, Honest limits).

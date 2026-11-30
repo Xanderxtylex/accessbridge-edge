@@ -22,7 +22,7 @@ import type { AnalysisOk, AnalysisResult } from "@/workflow/analyse";
 import { C } from "../copy";
 import { Button, Dialog, DropZone, Segmented, Tabs, Toast } from "../_ui/ui";
 import { OfflineHint } from "./OfflineReading";
-import { speak, stopSpeaking } from "./speech";
+import { speakWhenReady, stopSpeaking } from "./speech";
 
 type Workflow = typeof import("@/workflow/analyse");
 let workflowP: Promise<Workflow> | null = null;
@@ -536,7 +536,7 @@ export function Workspace() {
             <strong>{source.label}</strong> {source.check && C.workspace.source.check}
           </p>
           <div className="row">
-            <Button variant="quiet" onClick={() => speak(notice.split(/\n+/).filter(Boolean))} disabled={!notice.trim()}>
+            <Button variant="quiet" onClick={() => void speakWhenReady(notice.split(/\n+/).filter(Boolean))} disabled={!notice.trim()}>
               {C.workspace.readAloud}
             </Button>
             <Button variant="quiet" onClick={() => stopSpeaking()}>

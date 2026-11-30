@@ -4,7 +4,7 @@ import { type Dispatch, useEffect, useReducer, useRef, useState } from "react";
 import { C } from "../copy";
 import { Button } from "../_ui/ui";
 import { type ReaderAction, SHORTCUTS, initialReader, readerReducer } from "./reader-state";
-import { pickVoice, speak, stopSpeaking } from "./speech";
+import { pickVoice, speakWhenReady, stopSpeaking } from "./speech";
 
 /**
  * Read aloud: summary, then each step. Previous / Play-Pause / Next, Repeat and speed; local voices preferred.
@@ -25,9 +25,16 @@ export function useReader(items: string[]) {
       stopSpeaking();
       return;
     }
-    const info = speak([items_.current[s.index] ?? ""], s.rate, () => dispatch({ type: "ended" }));
-    setNoVoice(!info.available);
-    if (!info.available) dispatch({ type: "stop" });
+    // Voices may still be loading (Chrome/Edge fire "voiceschanged" later): wait, then speak this item.
+    let live = true;
+    void speakWhenReady([items_.current[s.index] ?? ""], s.rate, () => dispatch({ type: "ended" }), () => live).then((info) => {
+      if (!info) return;
+      setNoVoice(!info.available);
+      if (!info.available) dispatch({ type: "stop" });
+    });
+    return () => {
+      live = false;
+    };
     // speak once per nonce
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.nonce]);

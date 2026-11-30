@@ -4,7 +4,7 @@ import { type Ref, useState } from "react";
 import { type Fact, type FactSheet, factsToSpeech } from "@/core/facts";
 import { C } from "../copy";
 import { Button, Chip } from "../_ui/ui";
-import { speak, stopSpeaking } from "./speech";
+import { speakWhenReady, stopSpeaking } from "./speech";
 
 type Shown = Exclude<Fact["kind"], "deadline_cue" | "requirement_cue">;
 
@@ -18,8 +18,9 @@ export function BasicMode({ sheet, notice, primary, ref }: { sheet: FactSheet; n
   for (const f of facts) bySentence.set(f.sentence.start, [...(bySentence.get(f.sentence.start) ?? []), f]);
 
   const say = (lines: string[]) => {
-    const info = speak(lines);
-    setVoice(info.available ? null : "No speech voice is available on this device right now.");
+    void speakWhenReady(lines).then((info) => {
+      if (info) setVoice(info.available ? null : "No speech voice is available on this device right now.");
+    });
   };
 
   return (
