@@ -5,7 +5,8 @@
 - **Fix:** `3c31c1c`, `src/app/_components/speech.ts`. It waits for `voiceschanged` (2 s), nudges on the first gesture, and falls back to any voice. Unit tests are in `tests/unit/speech.test.ts`.
 - **Gate:** `verify-3c31c1c.txt`, exit 0, 268 unit, 83 e2e.
 - **Production:** `dpl_2LhFNVrAb123RczfRy48RtqrqVi7`. **Rollback:** `dpl_GFwTASnhxCHvg2NbLV1S4wy3AbGH`. smoke:prod 4/4.
-- **Verified in the owner's normal Chrome:** the reader showed "Reading: Summary" and `speechSynthesis.speaking` was true after a real key press.
+- **Verified in the owner's normal Chrome:** the reader showed "Reading: Summary" and `speechSynthesis.speaking` was true after a real key press. The owner's S7 recording captured the speech.
+- **Final video:** `artifacts/video/final/accessbridge-edge-demo-gemini.mp4` (2:50.4, S7 restored) with `captions.srt`.
 
 ## SUBMISSION PACK SESSION (30 Nov 2026, 00:00 to 13:10 WAT; paused about 12 h on a usage limit)
 - **No product code or deploy changes.** Production is still `dpl_GFwTASnhxCHvg2NbLV1S4wy3AbGH`.
