@@ -22,6 +22,10 @@ Filled in during production. They record each retry, substitute and narration ch
 - **S4 timing:** the photo read (39.5 s) is sped up 10× and labelled. The wait for step 1 plays in real time with a timer. Steps 2 to 6 are sped up 8× and labelled.
 - **S5:** the highlight is from take A1. The date warning is from take B (Notice B, on the device; the run stalled after step 1, which is not shown as complete). "What the notice doesn't say" comes from the owner's cloud clip, because on-device runs never fill that section.
 - **S6:** the waits are sped up 3× and labelled. The answers are shown in real time.
-- **S7:** recorded by the owner in normal Chrome. Automated Chrome has no speech voices. The audio is the app's real speech, captured from system output.
+- **S7 dropped.** Chrome on this PC (both the owner's normal profile and automation) reports "No speech voice is available on this device", so Read all aloud can't be filmed speaking. Stand-in audio would show a feature doing something it didn't do here, so the scene and its narration are cut. The video has no claim about speech.
 - **S3:** the landing page is shown as a smooth pan over a full-page screenshot of the live page. Live scrolling captures tore.
 - **Discarded:** take A2 and the first loopback recordings. They captured the owner's own screen and system audio while the owner was using the PC. They were deleted unused.
+- **S8 retaken** with a large-print synthetic flyer (`artifacts/video/s8-flyer.png`, amounts written "NGN 45,000"). The take found every item (3 dates, 3 fees, 1 email; `missing: []`) in 3.2 s, in real time, not sped up. **The narration changed** to "No connection? It still reads the photo on your device, and lists every date, fee and link in it, in about three seconds." This is only true because this take showed every item.
+- **S9:** owner recording, Microsoft Edge InPrivate, 327–362 s, sped up 2.5× and labelled. Excluded: the Windows clipboard history panel (294–310 s), an Internet Download Manager pop-up, and the terminal. The owner recording's audio was deleted unheard: it held other system sound, not the app.
+- **S5 "What the notice doesn't say":** owner recording, 386–391 s, real time.
+- **Final lengths:** Gemini (Sulafat) 2:35.9, Windows (Zira) 2:39.3.

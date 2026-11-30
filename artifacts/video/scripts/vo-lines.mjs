@@ -7,7 +7,7 @@ export const VO = {
   S5: "The AI only suggests. Code checks every step against the notice, and shows you the sentence behind it. When a date could mean the third of December or the twelfth of March, it tells you, instead of guessing. When something isn't in the notice, it says so.",
   S6: "You can ask questions. Every answer comes with the sentence it's based on. If the notice doesn't say, neither does AccessBridge.",
   S7: "Every step can be read aloud, with full keyboard control.",
-  S8: "No connection? It still reads the notice on your device, and finds every date, amount and deadline, in about three seconds.",
+  S8: "No connection? It still reads the photo on your device, and lists every date, fee and link in it, in about three seconds.",
   S9: "The cloud is there when you choose it, and it always asks first. Every step shows where it was made.",
   S10: "Asked one sentence at a time, the on-device model found twenty of twenty steps. Asked all at once, it found four. AccessBridge Edge. Notices you can hear, and trust.",
 };

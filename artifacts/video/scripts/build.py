@@ -142,7 +142,8 @@ VO_AT = {"S1": 0.6, "S2": 0.5, "S3": 0.8, "S4": 3.0 + (a_read + 0.5 - a_click - 
          "S8": 0.5, "S9": 0.5, "S10": 0.5}
 
 timeline, t = [], 0.0
-for scene in [f"S{i}" for i in range(1, 11)]:
+SCENES = [f"S{i}" for i in range(1, 11) if not (f"S{i}" == "S7" and not S7_CUT)]  # S7 dropped: no speech voice on this PC
+for scene in SCENES:
     first = len(segments)
     plan[scene]()
     sd = sum(d for _, _, d, _ in segments[first:])
@@ -220,7 +221,7 @@ for row in timeline:
     inputs += ["-i", VO[row["scene"]]]
     filters.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={int(row['vo_at'] * 1000)}:all=1[a{n}]")
     n += 1
-s7 = next(r for r in timeline if r["scene"] == "S7")
+s7 = next((r for r in timeline if r["scene"] == "S7"), None)
 speech = os.path.join(RAW, "owner.wav")
 if S7_CUT and os.path.exists(speech):
     # owner.wav and owner.mkv start together (audio first, video ~audio_and_video_started later)

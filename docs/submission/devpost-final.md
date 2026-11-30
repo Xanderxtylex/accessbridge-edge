@@ -71,6 +71,8 @@ Checked Mon 30 Nov 2026, about 00:20 WAT, against `docs/06-testing-and-evidence.
 4. **"a voice note"** (What it does). Voice notes are turned into text in the cloud, after the user agrees. They are never handled on the device (`src/ai/firebase.ts`, app copy "Voice notes are turned into text in the cloud. We'll ask first."). The sentence doesn't claim otherwise, but a judge could read it as on-device.
    - Optional: "(voice notes are transcribed in the cloud, only after you agree)".
 
+5. **Read all aloud has not been heard speaking on this PC.** On 30 Nov, the owner's normal Chrome showed "No speech voice is available on this device." Automated Chrome and Edge also listed no voices. The text says "Read all aloud walks through them with pause, repeat and speed controls". The controls exist and are tested, but audible speech is unverified on this PC. Please test it on your phone or another computer before submitting. If it doesn't speak there either, change the line to "Read all aloud uses your device's own voices, with pause, repeat and speed controls".
+
 **Checked and matching**
 - **"installs from the browser on phones and computers"**: this phrase does not appear in the supplied text, so nothing needed changing. If you add it, write "installs from the browser". Install has been tested in emulation only, never on a real phone (README, Honest limits).
 - **20 of 20 and 4 of 20, zero cloud requests**: these match `05-on-device-eval.md` and `eval-2026-11-28.json`.
@@ -90,7 +92,7 @@ Checked Mon 30 Nov 2026, about 00:20 WAT, against `docs/06-testing-and-evidence.
 - **Cloud "used only when the user chooses it"**: matches the routing in `docs/03` §0.
   - The last human cloud check was on 28 Nov, on an earlier build (R18, "6,329 ms").
   - Automation can't prove the cloud path, because App Check refuses automated browsers.
-  - The S9 owner clip in the video will be a new human check on the submitted build.
+  - **New, 30 Nov:** the owner's Edge run (the S9 clip) is a human check on the submitted build. The consent dialog appeared, and all 3 steps said "Made in the cloud" (`evidence/cloud-human-check-2026-11-30.md`).
 - **03/12/2026, "this Sunday" on a Sunday, "exempt from paying"**: matches the unit tests (`tests/unit/relative.test.ts`, `tests/unit/verify.test.ts`) and the fixtures in `src/fixtures/notices.ts`.
 - **Built from 25 November 2026**: the first commit is 25 Nov 2026, 15:38 WAT (`771e94e`). Owner: confirm this against the contest's official start date.
 - **Open-source credits**: `NOTICE` lists Tesseract.js, pdf.js, Next.js, React, Zod, the Firebase JS SDK and the Atkinson Hyperlegible font.

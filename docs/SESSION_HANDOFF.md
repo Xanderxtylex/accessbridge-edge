@@ -6,7 +6,8 @@
 - **Part B, done:** `docs/submission/demo-pack.md` has the trial results. The slides are `artifacts/video/{architecture,numbers}-1080p.png`.
 - **Part C, in progress.** Scripts are in `artifacts/video/scripts/`. The build is `python artifacts/video/scripts/build.py <vo-dir> <name>`. Media is git-ignored in `artifacts/video/{raw,work,final}`.
   - Done: take A1 (S4, S5 highlight, S6), take B (S5 date warning), S3 pan, both voiceovers (Gemini `gemini-3.8-flash-tts` voice Sulafat; Windows Zira).
-  - Waiting for the owner session: S8 (automated, needs the screen for about 1 min), S7 (owner's normal Chrome, real speech), S9 (owner, Microsoft Edge, Automatic, consent dialog). Then `owner.cuts.json` → build both versions.
+  - **Video done (30 Nov, about 14:00 WAT):** `artifacts/video/final/accessbridge-edge-demo-gemini.mp4` (2:35.9) and `-windows-zira.mp4` (2:39.3), plus `captions*.srt` and `edl-*.json`. S7 was dropped (no speech voice on this PC). S8 was retaken with `s8-flyer.png`. S9 is from the owner's Edge run, which is also a human cloud check on the submitted build (`evidence/cloud-human-check-2026-11-30.md`).
+  - **Owner next:** choose a voice, upload to YouTube, fill in Devpost, and test Read all aloud on another device.
   - **Pitfalls:** gdigrab records the whole desktop, so the owner must not use the PC during takes. Off-screen and headless captures tore. Automated Chrome has no speech voices. Never launch Chrome with `ignoreDefaultArgs: true` (no `--user-data-dir`): it opens in the owner's own session.
 
 
