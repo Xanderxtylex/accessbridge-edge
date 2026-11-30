@@ -26,7 +26,7 @@ import {
   type VerifiedPlan,
   type VerifiedTask,
 } from "./schema";
-import { conditionFromSource, conditionalClauses, isNegated, isTaskRelevant, negationMismatch, quoteSupport } from "./support";
+import { conditionFromSource, conditionalClauses, exemptionAsBlanket, isNegated, isTaskRelevant, keepsRestriction, negationMismatch, quoteSupport, restrictions } from "./support";
 import { normalizeSimple, normalizeWithMap, toOriginalSpan } from "./text";
 import { type RelativeFinding, findNoticeDate, findRelativeDates } from "./relative";
 
@@ -412,6 +412,23 @@ function verifyTask(
     condition = null;
   }
 
+  // Dropped condition: the cited sentence limits who or when it applies ("Students admitted on…", "Learners over 60",
+  // "if…", "unless…", "except…"), but the step does not keep that restriction. The restriction is shown as the step's
+  // condition, copied verbatim from the notice, never generated. Steps already flagged for negation or a weak quote are left as they are.
+  if (span && !issues.some((i) => i.code === "NEGATION_MISMATCH" || i.code === "QUOTE_MAY_NOT_SUPPORT")) {
+    const quoteText = source.slice(span.start, span.end);
+    const stepText = `${condition ?? ""} ${task.action}`;
+    const found = restrictions(quoteText);
+    const dropped = found.find((r) => !keepsRestriction(r, stepText));
+    if (dropped) {
+      pushIssue(issues, "CONDITION_OMITTED", "warning", `This applies only to some people: “${dropped.raw}”. Check whether it applies to you.`);
+      condition = dropped.raw;
+    } else if (found.length === 0 && !condition && exemptionAsBlanket(task.action, quoteText)) {
+      // An exemption turned into a "do not…" step with no condition is never shown as plainly found.
+      pushIssue(issues, "CONDITION_OMITTED", "warning", "The notice gives this as an exemption for some people. Check whether it applies to you.");
+    }
+  }
+
   // Relative dates in the cited sentence: readings are stated from the notice's own date, never silently picked.
   // A deadline tied to an event is shown as the condition (copied from the notice), not as a calendar date.
   if (span) {
@@ -467,7 +484,8 @@ export function verifyProposal(source: string, proposal: Proposal): VerifiedPlan
   const fmt = numericDateOrder(srcNorm.text);
   const srcClaims = extractClaims(srcNorm.text, fmt.order);
   const sentences = analyseSentences(source, fmt.order);
-  const clauses = conditionalClauses(source);
+  // Restrictive subjects ("Students admitted on…") count as conditions the notice states, as do "if/unless" clauses.
+  const clauses = [...conditionalClauses(source), ...restrictions(source).map((r) => normalizeSimple(r.raw))];
   const relatives = findRelativeDates(source, findNoticeDate(source));
 
   const seen = new Set<string>();

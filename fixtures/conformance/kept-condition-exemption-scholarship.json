@@ -1,0 +1,39 @@
+{
+  "id": "kept-condition-exemption-scholarship",
+  "synthetic": "SYNTHETIC. Fictional institutions. Dropped-condition regression fixture (30 Nov 2026, found in an on-device run).",
+  "notice": "LAGOON CITY UNIVERSITY - OFFICE OF THE REGISTRAR\nStudents admitted on the State Merit Scholarship are exempt from the acceptance fee.",
+  "description": "Positive control: the step keeps the restriction in its own words. Stays supported, no new issue.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "exemption",
+        "mandatory": false,
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "If you are on the State Merit Scholarship, you do not pay the acceptance fee",
+        "quote": "Students admitted on the State Merit Scholarship are exempt from the acceptance fee."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "planStatus": "checked",
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "supported",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": null,
+        "issueCodes": []
+      }
+    ],
+    "followUpsFromModel": 0,
+    "otherQuestions": 0
+  }
+}

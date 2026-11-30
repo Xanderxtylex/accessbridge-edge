@@ -1,0 +1,44 @@
+{
+  "id": "dropped-condition-exemption-scholarship",
+  "synthetic": "SYNTHETIC. Fictional institutions. Dropped-condition regression fixture (30 Nov 2026, found in an on-device run).",
+  "notice": "LAGOON CITY UNIVERSITY - OFFICE OF THE REGISTRAR\nStudents must pay the acceptance fee of ₦30,000 at the bursary before registering.\nStudents admitted on the State Merit Scholarship are exempt from the acceptance fee.",
+  "description": "Exemption for some students turned into a blanket \"Do not pay\" with no condition (take A1). Must be Needs review with the restriction as the condition, verbatim.",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "exemption",
+        "mandatory": false,
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Do not pay the acceptance fee.",
+        "quote": "Students admitted on the State Merit Scholarship are exempt from the acceptance fee."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "planStatus": "needs_review",
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "needs_review",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": "Students admitted on the State Merit Scholarship",
+        "issueCodes": [
+          "CONDITION_OMITTED"
+        ],
+        "messagesContain": [
+          "This applies only to some people: “Students admitted on the State Merit Scholarship”. Check whether it applies to you."
+        ]
+      }
+    ],
+    "followUpsFromModel": 0,
+    "otherQuestions": 0
+  }
+}

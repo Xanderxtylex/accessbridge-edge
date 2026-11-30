@@ -1,0 +1,41 @@
+{
+  "id": "dropped-condition-exemption-over-60",
+  "synthetic": "SYNTHETIC. Fictional institutions. Dropped-condition regression fixture (30 Nov 2026, found in an on-device run).",
+  "notice": "NORTHGATE COMMUNITY CENTRE: ADULT LITERACY CLASSES\nEach learner must pay a materials fee of ₦3,000 when registering.\nLearners over 60 are exempt from the materials fee.",
+  "description": "\"Learners over 60 are exempt\" turned into \"Do not pay the materials fee\". Must be Needs review with \"Learners over 60\".",
+  "proposal": {
+    "tasks": [
+      {
+        "id": "t1",
+        "order": 1,
+        "kind": "exemption",
+        "mandatory": false,
+        "deadline": "not_applicable",
+        "dates": [],
+        "amounts": [],
+        "condition": null,
+        "explanation": "",
+        "action": "Do not pay the materials fee.",
+        "quote": "Learners over 60 are exempt from the materials fee."
+      }
+    ],
+    "unknowns": []
+  },
+  "expected": {
+    "planStatus": "needs_review",
+    "tasks": [
+      {
+        "id": "t1",
+        "status": "needs_review",
+        "sourceLocated": true,
+        "quoteSupport": "matches",
+        "condition": "Learners over 60",
+        "issueCodes": [
+          "CONDITION_OMITTED"
+        ]
+      }
+    ],
+    "followUpsFromModel": 0,
+    "otherQuestions": 0
+  }
+}

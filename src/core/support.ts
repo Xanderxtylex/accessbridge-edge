@@ -142,6 +142,51 @@ export function conditionalClauses(source: string): string[] {
   return out;
 }
 
+/* Restrictions: who or when a sentence applies to ------------------------------------------------- */
+
+const PEOPLE = String.raw`students?|learners?|applicants?|candidates?|members?|residents?|staff|employees|pupils|parents|participants|those|anyone|persons?|people|customers|tenants|patients|users|beneficiaries|graduates|holders`;
+const QUALIFIER = String.raw`who|whose|with|without|on|in|from|admitted|aged|over|under|above|below|older|younger|living|holding|registered|enrolled|eligible|already|that`;
+/** A restrictive subject, e.g. "Students admitted on the State Merit Scholarship", "Learners over 60", "Those who…". */
+const RESTRICT_SUBJECT = new RegExp(
+  String.raw`\b(?:${PEOPLE})\s+(${QUALIFIER})\b[^,;:.!?]*?(?=\s(?:are|is|must|should|will|shall|can|may|need|needs|do|does|have|has|get|gets|receive|receives|pay|pays|qualify|qualifies)\b)`,
+  "gi",
+);
+/** A restrictive clause: "if…", "unless…", "only if/for/when…", "except…", "provided that…". */
+const RESTRICT_CLAUSE = /\b(only if|only for|only when|if|unless|except(?: for)?|provided that|providing that)\b[^,;:.!?]*/gi;
+
+export interface Restriction {
+  /** Exactly as written in the text. */
+  raw: string;
+  /** Key terms that carry the restriction (the words after the cue). */
+  terms: string[];
+}
+
+/** Phrases in `text` that limit who or when it applies, copied verbatim. Deterministic. */
+export function restrictions(text: string): Restriction[] {
+  const out: Restriction[] = [];
+  const add = (raw: string, cueIndex: number, cue: string) => {
+    const r = raw.trim();
+    if (!r || out.some((o) => o.raw === r)) return;
+    const terms = keyTerms(raw.slice(cueIndex + cue.length));
+    if (terms.length) out.push({ raw: r, terms });
+  };
+  for (const m of text.matchAll(RESTRICT_SUBJECT)) add(m[0], m[0].toLowerCase().indexOf(m[1].toLowerCase(), m[0].search(/\s/)), m[1]);
+  for (const m of text.matchAll(RESTRICT_CLAUSE)) add(m[0], 0, m[1]);
+  return out;
+}
+
+/** True when `stepText` keeps the restriction (most of its key terms). */
+export function keepsRestriction(r: Restriction, stepText: string): boolean {
+  return (coverage(r.terms, keyTerms(stepText), 1) ?? 0) >= CONDITION_THRESHOLD;
+}
+
+const EXEMPT = /\b(exempt|excused|waived|not required|need not|needn't|do not need|does not need|free of charge)\b/;
+const NEGATIVE_STEP = /\b(do not|don't|does not|no need|not required|need not|never|skip)\b/;
+/** An exemption sentence turned into a "do not…" step. */
+export function exemptionAsBlanket(action: string, quote: string): boolean {
+  return EXEMPT.test(normalizeSimple(quote)) && NEGATIVE_STEP.test(normalizeSimple(action));
+}
+
 /** True when the condition's key terms come from one conditional clause of the notice. */
 export function conditionFromSource(condition: string, clauses: string[]): boolean {
   const terms = keyTerms(condition);
