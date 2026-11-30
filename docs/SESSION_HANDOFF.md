@@ -1,5 +1,12 @@
 # Session handoff
 
+## P0 CHECKER FIX DEPLOYED (30 Nov, 15:56 WAT; owner-approved exception to the freeze)
+- **Gap:** an exemption for some people was turned into a blanket "do not pay" and marked Found.
+- **Fix:** `ecd89ec`. New `restrictions()`, `keepsRestriction()` and `exemptionAsBlanket()` in `src/core/support.ts`; the rule is in `verify.ts`; new issue code `CONDITION_OMITTED`.
+- **Fixtures:** `dropped-condition-*`, `kept-condition-*`.
+- **Gate:** `verify-ecd89ec.txt`, exit 0, 271 unit, 83 e2e.
+- **Production:** `dpl_EaqBU2rHwaMzVX1qLMZguX7SraGD`. **Rollback:** `dpl_2LhFNVrAb123RczfRy48RtqrqVi7`. smoke:prod 4/4. The on-device re-run is in `evidence/recheck-a1-dpl_EaqBU….json`.
+
 ## P0 FIX DEPLOYED (30 Nov, 14:28 WAT; owner-approved exception to the freeze)
 - **Bug:** Read all aloud said "No speech voice" in Chrome and Edge on Windows. `getVoices()` returns [] until `voiceschanged` fires (owner's Chrome 158: 0 at first, 22 after the event).
 - **Fix:** `3c31c1c`, `src/app/_components/speech.ts`. It waits for `voiceschanged` (2 s), nudges on the first gesture, and falls back to any voice. Unit tests are in `tests/unit/speech.test.ts`.
