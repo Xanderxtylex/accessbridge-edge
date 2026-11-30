@@ -127,7 +127,7 @@ try {
     await sleep(2000);
     const t0 = Date.now();
     cap.mark("photo_added");
-    await page.locator('input[type=file][accept="image/png,image/jpeg,image/webp"]').setInputFiles("public/samples/lagoon-city-registration-flyer.png");
+    await page.locator('input[type=file][accept="image/png,image/jpeg,image/webp"]').setInputFiles("artifacts/video/s8-flyer.png");
     await page.getByRole("region", { name: "Where this text came from" }).filter({ hasText: "on this device" }).waitFor({ timeout: 120_000 });
     cap.mark("text_read", { ms: Date.now() - t0 });
     const make = page.getByRole("button", { name: "Make my checklist" });
@@ -135,7 +135,9 @@ try {
     await make.click();
     const h = page.getByRole("heading", { name: "Basic reading" });
     await h.waitFor({ timeout: 60_000 });
-    cap.mark("basic_reading", { ms: Date.now() - t0 });
+    const expect = ["15/01/2027", "22/01/2027", "29/01/2027", "45,000", "2,000", "5,000", "hostels@lagooncity.example"];
+    const found = (await page.locator("section", { has: h }).first().innerText()).replace(/\s+/g, " ");
+    cap.mark("basic_reading", { ms: Date.now() - t0, missing: expect.filter((e) => !found.includes(e)) });
     await center(h);
     await sleep(2500);
     await page.mouse.wheel(0, 500);
