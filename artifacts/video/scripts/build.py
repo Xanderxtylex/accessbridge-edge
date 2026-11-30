@@ -80,9 +80,10 @@ def pan(scene, png, d):
     add(scene, "pan", ["-loop", "1", "-i", png], vf, d, f"pan over {os.path.basename(png)} (screenshot of the live page)")
 
 
-def clip(scene, take, start, end, speed=1.0, text=None, timer=False, pad_end=0.0):
+def clip(scene, take, start, end, speed=1.0, text=None, timer=False, pad_end=0.0, crop=None):
     src = os.path.join(RAW, f"{take}.mkv")
-    vf = f"trim=start={start:.3f}:end={end:.3f},setpts=(PTS-STARTPTS)/{speed},{BASE}"
+    cr = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}," if crop else ""
+    vf = f"trim=start={start:.3f}:end={end:.3f},setpts=(PTS-STARTPTS)/{speed},{cr}{BASE}"
     if speed != 1:
         vf += "," + label(text or f"Sped up {speed:g}×")
     elif text:
@@ -93,7 +94,7 @@ def clip(scene, take, start, end, speed=1.0, text=None, timer=False, pad_end=0.0
     if pad_end:
         vf += f",tpad=stop_mode=clone:stop_duration={pad_end:.3f}"
     d = (end - start) / speed + pad_end
-    add(scene, f"{take}-{int(start)}", ["-i", src], vf, d, f"{take} {start:.2f}-{end:.2f} s at {speed:g}x" + (" +timer" if timer else ""))
+    add(scene, f"{take}-{int(start)}", ["-i", src], vf, d, f"{take} {start:.2f}-{end:.2f} s at {speed:g}x" + (" +timer" if timer else "") + (f" crop {crop}" if crop else ""))
 
 
 # ---------- scene plan ----------
@@ -112,16 +113,16 @@ plan = {
         clip("S4", A, a_click + 1.5, a_read + 0.5, speed=10),
         clip("S4", A, a_read + 0.5, a_make),
         clip("S4", A, a_make, a_first + 1.5, timer=True),
-        clip("S4", A, a_first + 1.5, a_done + 1.0, speed=8),
-        clip("S4", A, a_done + 1.0, a_done + 3.0),
+        clip("S4", A, a_first + 1.5, a_done, speed=8),
+        clip("S4", A, a_done, a_done + 1.0),  # ends before the scroll that would show step 3 (never flagged in this take)
     ),
     "S5": lambda: (
-        clip("S5", A, a_show - 0.5, a_show_done + 1.5),
+        clip("S5", A, a_show + 0.2, a_show_done - 0.1, crop=(0, 440, 1030, 390)),  # step 2 card only; ends before the scroll to Ask
         clip("S5", "take-b", t_of("take-b", "first_step") - 0.5, t_of("take-b", "warning_shown")),
         *([clip("S5", "owner", *S9_UNKNOWNS)] if S9_UNKNOWNS else []),
     ),
     "S6": lambda: (
-        clip("S6", A, a_ask1 - 3.0, a_ans1, speed=3),
+        clip("S6", A, a_ask1 - 2.0, a_ans1, speed=3),
         clip("S6", A, a_ans1, a_ans1 + 4.0),
         clip("S6", A, a_ask2 - 1.0, a_ans2, speed=3),
         clip("S6", A, a_ans2, a_ans2 + 4.0),

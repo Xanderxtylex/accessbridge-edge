@@ -75,6 +75,11 @@ Checked Mon 30 Nov 2026, about 00:20 WAT, against `docs/06-testing-and-evidence.
 
 6. **Owner-approved wording applied (30 Nov, 14:10 WAT):** "the dates and fees it could read" (Accomplishments), "(after a one-time 8.2 MB download)" (What it does), and "after about 16 seconds" (Accomplishments). Items 1–3 above are resolved by these. One note: "lists every date, amount and link in it" in What it does is true of the large-print S8 flyer, but offline reading missed "₦" amounts on the smaller sample flyers. "Lists the dates, amounts and links it finds" would be safer.
 
+7. **Checker gap seen on film (30 Nov, take A1, live site, on-device).** For the sample flyer sentence "Students admitted on the State Merit Scholarship are exempt from the acceptance fee.", the model proposed "Do not pay the acceptance fee." with no condition. The checker marked it "Found in your notice" (green), with no condition chip and no warning. In the 30 Nov trial run, the same kind of step was flagged ("The AI gave a condition… not shown"), so the behaviour is inconsistent.
+   - The Devpost text says the checker catches "'exempt from paying' read as 'pay'". That case (the reverse) is unit-tested. This one, an exemption turned into an unconditional "do not pay", was not caught in this run.
+   - The video was cut so that this step never appears. Nothing was added or faked.
+   - **Not fixed (frozen release).** Consider adding to "What's next": "Flag steps whose cited sentence has a condition (such as 'Students admitted on…') that the step leaves out."
+
 **Checked and matching**
 - **"installs from the browser on phones and computers"**: this phrase does not appear in the supplied text, so nothing needed changing. If you add it, write "installs from the browser". Install has been tested in emulation only, never on a real phone (README, Honest limits).
 - **20 of 20 and 4 of 20, zero cloud requests**: these match `05-on-device-eval.md` and `eval-2026-11-28.json`.

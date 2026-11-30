@@ -55,6 +55,6 @@ Firebase AI Logic, Gemini, Gemini Nano (Chrome built-in AI), App Check, reCAPTCH
 
 ## Links and owner items
 - **Live:** https://accessbridge-ai-rho.vercel.app
-- **Repository:** [OWNER: the public GitHub URL after running the commands in `docs/submission/gh-commands.md`]
+- **Repository:** https://github.com/Xanderxtylex/accessbridge-edge
 - **Video:** [OWNER: YouTube URL, 3 minutes or less, English]
 - **Built during the contest period:** everything in this repository (started 25 Nov 2026). Claude Code (an AI coding assistant) was used for development. [OWNER: confirm eligibility]

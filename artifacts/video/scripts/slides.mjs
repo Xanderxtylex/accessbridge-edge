@@ -48,10 +48,10 @@ li span{font-weight:400}
 <h1>Measured</h1>
 <ul>
 <li>20 of 20 steps found on the device <span>(was 4)</span></li>
-<li>First step in 16 seconds</li>
+<li>First step in about 16 seconds</li>
 <li>0 cloud requests on the device</li>
 <li>Works offline</li>
-<li>262 unit · 83 end-to-end tests</li>
+<li>268 unit · 83 end-to-end tests</li>
 </ul>
 <p class="note">One PC, Chrome 157, synthetic notices. No user study yet. Sources: docs/06-testing-and-evidence.md</p>
 </div></body></html>`;

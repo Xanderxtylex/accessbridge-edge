@@ -13,7 +13,7 @@ The gate runs in this order:
 7. end-to-end tests (desktop and Pixel 7 emulation);
 8. `npm audit --omit=dev`.
 
-**Latest freeze gate:** `verify-fa28244.txt`, exit 0: **262 unit**, **83 e2e**, 0 vulnerabilities.
+**Latest gate:** `verify-3c31c1c.txt` (30 Nov, after the owner-approved read-aloud fix), exit 0: **268 unit**, **83 e2e**, 0 vulnerabilities. Freeze gate: `verify-fa28244.txt`, 262 unit, 83 e2e.
 
 ## On-device (Chrome 157's real built-in model, dedicated test profile, one PC)
 
